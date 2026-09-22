@@ -32,9 +32,14 @@ CONST NAME_TABLE_HEIGHT         = 24
 #if TMS9918_TESTING
   DEF FN VDP_REG(VR) = IF (VR < 8) THEN VDP(VR)
   DEF FN VDP_STATUS = 0
+  DEF FN VDP_GPU_STATUS = 0
 #else
   DEF FN VDP_REG(VR) = VDP(VR)
   DEF FN VDP_STATUS = USR RDVST
+  ' Selects SR2, reads it and restores SR0 with interrupts off. Doing that
+  ' inline leaves a window where an ISR reads SR2, never clears SR0's
+  ' interrupt flag, and /INT stays asserted forever.
+  DEF FN VDP_GPU_STATUS = USR RDGPUST
 #endif
 
 DEF FN VDP_CONFIG(I) = VDP_REG(58) = I : VDP_REG(59) ' = xxx
@@ -87,6 +92,9 @@ vdpDetect: PROCEDURE
     isF18ACompatible = VPEEK($3F00) = 0 ' check result
     isV9938 = FALSE
     isPICO9918 = FALSE
+    ' vdpUnlock left interrupts on, and an ISR entered while R15 selects a
+    ' register other than SR0 leaves /INT asserted forever.
+    VDP_DISABLE_INT_DISP_OFF
     IF isF18ACompatible = FALSE THEN
       VDP_STATUS_REG = 4
       isV9938 =((VDP_STATUS AND $fe) = $fe)
@@ -96,6 +104,7 @@ vdpDetect: PROCEDURE
       isPICO9918 =((VDP_STATUS AND $e8) = $e8)
       VDP_STATUS_REG0
     END IF
+    VDP_ENABLE_INT_DISP_OFF
     IF isV9938 THEN ' avoid warning
     END IF
   END
@@ -111,10 +120,8 @@ vdpUnlock: PROCEDURE
   END
 
 gpuWait: PROCEDURE
-    VDP_REG(15) = 2
-    WHILE VDP_STATUS AND $80
+    WHILE VDP_GPU_STATUS AND $80
     WEND
-    VDP_REG(15) = 0
   END
 
 defaultReg:

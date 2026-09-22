@@ -382,6 +382,26 @@ RDVST:
     ld l, a
     ret
 
+; Read F18A status register 2 (GPU status), leaving SR0 selected (visrealm)
+; Interrupts must stay off across the whole window: an ISR entered while R15
+; selects SR2 reads SR2, never clears SR0's interrupt flag, and /INT is left
+; asserted forever.
+RDGPUST:
+    di
+    ld a,2
+    out (VDP+1),a
+    ld a,$8f
+    out (VDP+1),a
+    in a,(VDPR+1)
+    ld l,a
+    xor a
+    out (VDP+1),a
+    ld a,$8f
+    out (VDP+1),a
+    ei
+    ld h,0
+    ret
+
 FILVRM:
 	push af
 	call SETWRT

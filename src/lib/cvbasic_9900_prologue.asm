@@ -244,6 +244,27 @@ RDVST
     srl r0,8
 	b *r11
 
+; Read F18A status register 2 (GPU status), leaving SR0 selected (visrealm)
+; Data returned in LSB R0. Interrupts must stay off across the whole window:
+; an ISR entered while R15 selects SR2 reads SR2, never clears SR0's interrupt
+; flag, and /INT is left asserted forever. LIMI 0 also holds the VDP address
+; against the ROM interrupt hook, which resets the address flip-flop.
+; Only R0 is touched, so this is safe to reach through jsr.
+RDGPUST
+    limi 0
+    li r0,>028f         ; data >02, then >8f = write register 15
+    movb r0,@VDPWADR
+    swpb r0
+    movb r0,@VDPWADR
+    movb @VDPSTATUS,r0  ; SR2 into MSB
+    srl r0,8            ; value to LSB, MSB now >00 = the data byte
+    movb r0,@VDPWADR
+    ori r0,>8f00        ; >8f = write register 15
+    movb r0,@VDPWADR
+    andi r0,>00ff       ; drop it again, leaving the status value
+    limi 2
+    b *r11
+
 ; Fill VRAM - address in R0, byte in R2, count in R3
 ; Original: address in pointer, byte in temp, count in temp2 (ZP)
 ; Inline address set to avoid needing to cache r11

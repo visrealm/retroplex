@@ -154,6 +154,26 @@ RDVST:
     LDA VDP_READ_STATUS
     RTS
 
+; Read F18A status register 2 (GPU status), leaving SR0 selected (visrealm)
+; Interrupts must stay off across the whole window: an ISR entered while R15
+; selects SR2 reads SR2, never clears SR0's interrupt flag, and /INT is left
+; asserted forever.
+RDGPUST:
+    SEI
+    LDA #2
+    STA VDP_WRITE_REG
+    LDA #$8F
+    STA VDP_WRITE_REG
+    LDA VDP_READ_STATUS
+    PHA
+    LDA #0
+    STA VDP_WRITE_REG
+    LDA #$8F
+    STA VDP_WRITE_REG
+    PLA
+    CLI
+    RTS
+
 FILVRM:
 	LDA pointer
 	LDY pointer+1

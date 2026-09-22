@@ -257,9 +257,7 @@ main: PROCEDURE
     WAIT
 
     ' Check if GPU halted (Murphy death countdown expired)
-    VDP_REG(15) = 2
-    GAME_RUNNING = (VDP_STATUS AND $80)
-    VDP_REG(15) = 0
+    GAME_RUNNING = (VDP_GPU_STATUS AND $80)
 
     IF GAME_RUNNING = 0 THEN EXIT WHILE    
 
