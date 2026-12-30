@@ -18,5 +18,6 @@ Some files in here are themselves generated from source assets:
 
 - `levelsdat.bas` - generated from `res/LEVELS.DAT` by `tools/levels_dat_to_bas.py`.
 - `bmpfont.bas` - generated from a bitmap font PNG by `tools/bmpfont2cvb.py`.
+- `panel.bas` - generated from `res/panel_128.png` by `tools/panel_to_bas.py`.
 
 The rest are either authored by hand or produced by external asset tools (e.g. Magellan exports).
