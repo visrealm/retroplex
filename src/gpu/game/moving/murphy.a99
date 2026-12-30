@@ -76,6 +76,7 @@ MURPHY_SOUNDS:
 MURPHY_FRONT        EQU 1
 MURPHY_SIDE         EQU 2
 MURPHY_PUSHING      EQU 6
+MURPHY_WORRIED      EQU 9
 MURPHY_RUN:
     BYTE    2, 4, 5, 3                  ; 4 frames each
 
@@ -255,6 +256,8 @@ UpdateMurphy:
     MOV     R12, @PLANT_CELL
     LI      R0, PLANT_FUSE_FRAMES
     MOV     R0, @PLANT_TIMER
+    LI      R0, SFX_PUSH << 8
+    CALL    @PlaySound
 !idle:
     B       @MurphyIdle
 
@@ -366,11 +369,14 @@ UpdateMurphy:
 ; -----------------------------------------------------------------------------
 MurphyIdle:
     ; Blank the tile under Murphy (needed for initial level state)
-    LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
-    CALL    @RenderTempTile
+    CALL    @BlankMurphyTile
+    C       R12, @PLANT_CELL            ; A planted disk hides him
+    JEQ     +!hidden
 
     CLR     R4                          ; No direction
     B       @DrawMurphy
+!hidden:
+    RET
 
 ; -----------------------------------------------------------------------------
 ; StartMove - Begin movement to target cell
@@ -413,8 +419,7 @@ MurphyIdle:
     CALL    @SetupScrollContext
 
     ; Blank source tile only (destination stays visible until Murphy arrives)
-    LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
-    CALL    @RenderTempTile             ; R12 = source
+    CALL    @BlankMurphyTile            ; R12 = source
 
     ; ...unless it was a pushed object, which is a sprite now
     MOV     @PUSH_SPRITES, R1
@@ -551,6 +556,19 @@ Lean:
     RT
 
 ; -----------------------------------------------------------------------------
+; BlankMurphyTile - Empty the tile where Murphy is or was, unless there is a
+; planted disk there
+; Input:  R12 = cell
+; -----------------------------------------------------------------------------
+BlankMurphyTile:
+    LI      R5, TILE_ATTR_BLANK
+    C       R12, @PLANT_CELL
+    JNE     +!noDisk
+    LI      R5, TILE_ATTR_DISK_RED
+!noDisk:
+    B       @RenderTempTile             ; tail call
+
+; -----------------------------------------------------------------------------
 ; UpdatePlantedDisk - Show the planted red disk once its cell is empty, and
 ; detonate it when its time is up, whatever is there by then
 ; Modifies: R0-R9, R12
@@ -593,8 +611,16 @@ DrawMurphy:
     JNE     +!busy
     MOV     @PUSH_CELL, R0
     JEQ     +!notPushing
-    C       R0, @MURPHY_CELL            ; That's planting, not pushing
+    C       R0, @MURPHY_CELL
     JNE     +!busy
+
+    ; Leaning on himself. He's planting a red disk
+    LI      R5, MURPHY_FRONT << 8
+    MOV     @PUSH_DELAY, R0
+    CI      R0, PLANT_WORRY_FRAMES
+    JH      +!busy
+    LI      R5, MURPHY_WORRIED << 8
+    JMP     +!busy
 !notPushing:
     MOV     @FRAME_COUNTER, R3
     SRL     R3, 2

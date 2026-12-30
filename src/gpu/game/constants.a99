@@ -174,6 +174,7 @@ TYPE_BUG            EQU >19
 TYPE_EXPLOSION      EQU >1F
 
 TILE_ATTR_BLANK     EQU >8100
+TILE_ATTR_DISK_RED  EQU >8704
 
 MARKER_LEAVING      EQU >CCCC           ; Cell Murphy is moving out of, or eating from next door
 STATE_PUSHED        EQU >80             ; State of an object while Murphy is moving it
@@ -202,8 +203,10 @@ SHOW_PROCESSING     EQU 0               ; Set to 1 to visualize processing
 
 KILL                EQU 1               ; Set to 1 to enable Murphy-enemy explosion
 PUSH_FRAMES         EQU 8               ; Frames Murphy leans on an object before it moves
-PLANT_FRAMES        EQU 64              ; Frames fire is held to plant a red disk
-PLANT_FUSE_FRAMES   EQU 38              ; Frames before a planted disk detonates
+; The original's 64, 32 and 38 frames, but those are at 35 per second
+PLANT_FRAMES        EQU 110             ; Frames fire is held to plant a red disk
+PLANT_WORRY_FRAMES  EQU 55              ; ...the last of which Murphy looks worried
+PLANT_FUSE_FRAMES   EQU 65              ; Frames before a planted disk detonates
 EXIT_FRAMES         EQU 48              ; Frames the level keeps running after Murphy uses the exit
 MURPHY_IDLE_FRAMES  EQU 16              ; Frames before an idle Murphy turns to face us
 SHRINK_FRAMES       EQU 32              ; ...the last of which he spends shrinking away
