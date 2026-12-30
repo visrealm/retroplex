@@ -35,17 +35,9 @@ DIM sfxVol
 DIM sfxTone
 
 ' -----------------------------------------------------------------------------
-' music for the level selector. starts from the beginning
+' start the music, for the level selector. It carries on into the level
 ' -----------------------------------------------------------------------------
 soundSelector: PROCEDURE
-    GOSUB musicPlay
-    PLAY FULL
-  END
-
-' -----------------------------------------------------------------------------
-' music for a level. starts from the beginning
-' -----------------------------------------------------------------------------
-soundLevel: PROCEDURE
     GOSUB musicPlay
     PLAY FULL
   END

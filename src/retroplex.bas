@@ -121,8 +121,8 @@ main: PROCEDURE
   VDP_REG(2) = defaultReg(2)
   VDP_REG(3) = defaultReg(3)
 
-  GOSUB soundPause
-  VDP_DISABLE_INT_DISP_OFF
+  ' leave the interrupts on, so that the music carries on from the menu
+  VDP_ENABLE_INT_DISP_OFF
 
   VDP_REG(29) = $02 ' 2K ECM pages, 2x Horz Pages 
   VDP_REG(49) = $33 ' ECM3 Tiles and Sprites
@@ -238,7 +238,6 @@ main: PROCEDURE
   GOSUB palFadeLoad
 
   VDP_ENABLE_INT
-  GOSUB soundLevel
 
   GOSUB palFadeIn
 
