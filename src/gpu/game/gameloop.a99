@@ -78,6 +78,12 @@ GameFrame:
     ; Update scroll position (must sync with sprite updates)
     CALL    @ScrollToMurphy
     CALL    @SetupScrollContext
+    MOV     @SHOULD_KILL_MURPHY, R0
+    JEQ     +!noShake
+    MOV     @EXPLOSION_STARTED, R0
+    JEQ     +!noShake
+    CALL    @ShakeScreen
+!noShake:
 
     ; Only process enemies every other frame
     ; On skip frames, SAT data AND scroll persist from previous frame

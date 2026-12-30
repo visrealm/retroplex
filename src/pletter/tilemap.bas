@@ -68,6 +68,7 @@ tileMap:
   DATA BYTE $0C, $04 ' 60 - Explode 4
   DATA BYTE $0D, $04 ' 61 - Explode 5
   DATA BYTE $0E, $04 ' 62 - Explode 6
+  DATA BYTE $97, $04 ' 63 - Terminal, used [*]
 
   ' for complex tiles, this map contains the four tile indices and their attributes
   ' format:  TL, TLA,  TR, TRA,  BL, BLA,  BR, BRA
@@ -95,3 +96,4 @@ advancedTileMap:
   DATA BYTE $DA, $D8, $DB, $D9, $40, $40, $40, $40 ' 50 - Snik Snak - UR
   DATA BYTE $CA, $C8, $CB, $C9, $44, $44, $44, $44 ' 52 - Zonk - HL
   DATA BYTE $BA, $B8, $BB, $B9, $40, $40, $40, $40 ' 55 - Murphy (right)
+  DATA BYTE $74, $76, $75, $77, $04, $04, $04, $04 ' 63 - Terminal, used

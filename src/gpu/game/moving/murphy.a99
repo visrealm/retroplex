@@ -361,9 +361,15 @@ UpdateMurphy:
     CALL    @PlaySound
     JMP     MurphyIdle
 
-    ; Terminal: blow up every yellow disk. No need to remember it has been used,
-    ; there are none left to find next time.
+    ; Terminal: blow up every yellow disk. It looks different from then on, but it
+    ; can be used again. There are none left to find
 !terminal:
+    LI      R0, (TYPE_TERMINAL << 8) | TILE_TERMINAL_USED
+    MOV     R0, @LEVEL_WORKING(R1)
+    MOV     R0, @TERMINAL_USED
+    CLR     R5
+    CALL    @RenderTempTileR1
+
     CLR     R12
 !diskLoop:
     LI      R1, TYPE_DISK_YELLOW << 8   ; state 0

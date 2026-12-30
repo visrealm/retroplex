@@ -47,13 +47,15 @@ RenderTile:
     CI      R4, TYPE_RAM_CHIP << 8      ; is it ram chip (5)?
     JEQ     +!isVariant
     CI      R4, TYPE_WALL << 8          ; is it wall (6)?
+    JEQ     +!isVariant
+    CI      R4, TYPE_TERMINAL << 8      ; is it a terminal? they change once used
     JNE     +!notVariant
 !isVariant:
     MOV     @LEVEL_WORKING(R2), R4      ; reload full word
     SLA     R4, 8
 
 !notVariant:
-    CI      R4, 54 << 8                 ; tile out of bounds, skip it - TILE COUNT
+    CI      R4, 63 << 8                 ; tile out of bounds, skip it - TILE COUNT
     JLE     +!tileIdOk
     CLR     R4                          ; out of bounds (special) render empty
 !tileIdOk:

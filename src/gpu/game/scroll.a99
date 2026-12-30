@@ -69,6 +69,32 @@ SetupScrollContext:
     MOVB    R2, @VREG + 28              ; write VR28
     RET
 
+; =============================================================================
+; ShakeScreen - Nudge everything by up to SHAKE_MASK pixels each way, for a frame
+; Always towards the middle of the level, since there's nothing past the edges
+; Modifies: R0-R3
+;
+ShakeScreen:
+    CALL    @generateRandomNumber
+    MOV     R1, R2
+    ANDI    R1, SHAKE_MASK
+    MOV     @SCROLL_X, R0
+    CI      R0, MAX_SCROLL_X / 2
+    JLE     +!addX
+    NEG     R1
+!addX:
+    A       R1, @SCROLL_X
+
+    SRL     R2, 8
+    ANDI    R2, SHAKE_MASK
+    MOV     @SCROLL_Y, R0
+    CI      R0, MAX_SCROLL_Y / 2
+    JLE     +!addY
+    NEG     R2
+!addY:
+    A       R2, @SCROLL_Y
+    B       @SetupScrollContext         ; tail call
+
 UpdateScroll:
     ; Check if tile boundaries changed
     MOV     @SCROLL_MIN_X, R0

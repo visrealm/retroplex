@@ -43,6 +43,7 @@ CONST #VDP_USER_INPUT           = $2F10
 CONST #VDP_MURPHY_PATT          = $2F12 ' which of Murphy's patterns the GPU wants
 CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the exit
 CONST #VDP_LEVEL_SECONDS        = $2F1A ' 2 bytes. how long the level has taken
+CONST #VDP_TERMINAL_USED        = $2F1C
 CONST #VDP_SFX                  = $2F18 ' set by the GPU to play a sound effect
 
 CONST #GPU_START_ADDR           = $B400 ' 8K, up to the tile cache
@@ -61,6 +62,13 @@ include "input.bas"
 ON FRAME GOSUB sfxFrame
 
 DIM tilesLoaded
+
+' frames between the lines on the terminals' screens, less one. fast once one has been used
+CONST TERMINAL_SLOW             = $1F
+CONST TERMINAL_FAST             = $07 ' never on the same frame as the electrons
+DIM terminalRate
+DIM terminalFrame
+
 DIM saveChanged ' there is a new best time to save
 
 main: PROCEDURE
@@ -116,6 +124,7 @@ main: PROCEDURE
     GOSUB helpLoad
   END IF
 
+  terminalRate = TERMINAL_SLOW
   GOSUB levelSelect
   GOSUB palFadeOut
 
@@ -274,6 +283,7 @@ main: PROCEDURE
 
     GOSUB sfxUpdate
 
+    IF VPEEK(#VDP_TERMINAL_USED) THEN terminalRate = TERMINAL_FAST
     GOSUB animateTiles
 
     ' Update murphy
@@ -370,9 +380,10 @@ animateTiles: PROCEDURE
   END IF
 
   ' Update terminals
-  IF ((FRAME_CNT + 4) AND $1f) = 0 THEN
-    PATT =(FRAME_CNT + 4) / 32
-    PATT = PATT % 7
+  IF ((FRAME_CNT + 4) AND terminalRate) = 0 THEN
+    terminalFrame = terminalFrame + 1
+    IF terminalFrame > 6 THEN terminalFrame = 0
+    PATT = terminalFrame
     DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(PATT * 32)
     DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(PATT * 32)
     DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(PATT * 32)
