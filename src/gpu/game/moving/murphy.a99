@@ -60,6 +60,23 @@ MURPHY_PUSH_SPRITES:
     DATA    >C404                       ; zonk
     DATA    >C006                       ; orange disk
 
+; Directions each port lets Murphy through, for tiles TYPE_RAM_CHIP to
+; TYPE_PORT_4WAY. Shifting left by R7 in UpdateMurphy (4 = left, 3 = right,
+; 2 = up, 1 = down) puts the matching bit in carry.
+PORT_L              EQU >10
+PORT_R              EQU >20
+PORT_U              EQU >40
+PORT_D              EQU >80
+MURPHY_PORT_DIRS:
+    BYTE    0, 0, 0, 0                  ; >05->08 not ports
+    BYTE    PORT_R, PORT_D, PORT_L, PORT_U ; >09->0C
+    BYTE    PORT_R, PORT_D, PORT_L, PORT_U ; >0D->10 gravity ports
+    BYTE    0, 0, 0, 0                  ; >11->14 not ports
+    BYTE    PORT_U + PORT_D             ; >15 vertical
+    BYTE    PORT_L + PORT_R             ; >16 horizontal
+    BYTE    PORT_L + PORT_R + PORT_U + PORT_D ; >17 4-way
+    EVEN
+
 ; Kill tiles that trigger explosions
 MURPHY_KILL_TILES:
     BYTE    TYPE_SNIK_SNAK
@@ -104,6 +121,9 @@ UpdateMurphy:
     MOV     @PUSH_CELL, R8
     CLR     @PUSH_CELL
 
+    LI      R0, 1
+    MOV     R0, @MURPHY_STEP
+
     ; Data-driven input check (table order matches input flag layout)
     LI      R5, LEFT_PRESSED            ; Input flags are consecutive bytes
     LI      R6, MURPHY_MOVE_TABLE       ; Table pointer
@@ -144,13 +164,30 @@ UpdateMurphy:
     ; (Add your kill tile handling code here)
 
 !checkValid:
+    MOV     R1, R3
+    A       *R6, R3                     ; R3 = cell beyond the target
+    MOV     @LEVEL_WORKING(R3), R4      ; R4 = its contents (0 = empty)
+
     LI      R2, MURPHY_TILES
 !tileLoop:
     CB      *R2+, R0                    ; Compare table byte with tile type
     JEQ     +!found                     ; Match found (R2 = one past it)
     CI      R2, MURPHY_TILES_END
     JNE     -!tileLoop                  ; More entries to check
-    JMP     +!nextDir
+
+    ; Port? Murphy goes straight through, so the far side must be empty
+    MOV     R4, R4
+    JNE     +!nextDir
+    MOV     R0, R2
+    SRL     R2, 8
+    CI      R2, TYPE_PORT_4WAY
+    JH      +!nextDir
+    MOVB    @MURPHY_PORT_DIRS - TYPE_RAM_CHIP(R2), R2
+    MOV     R7, R0
+    SLA     R2, R0                      ; carry = this direction's bit
+    JNC     +!nextDir
+    INC     @MURPHY_STEP                ; double speed
+    JMP     +!notInfo                   ; R3 = far side gets marked, not the port
 
 !found:
     CI      R2, MURPHY_ENTER_END
@@ -173,11 +210,9 @@ UpdateMurphy:
     CI      R2, MURPHY_PUSH_ANY_END
     JNE     +!nextDir
 !pushDirOk:
-    MOVB    @STATUS_WORKING(R1), R3     ; Object must be at rest...
+    MOV     R4, R4                      ; Nothing in the way...
     JNE     +!nextDir
-    MOV     R1, R3
-    A       *R6, R3                     ; R3 = cell beyond it
-    MOV     @LEVEL_WORKING(R3), R4      ; ...with nothing in the way
+    MOVB    @STATUS_WORKING(R1), R4     ; ...and the object must be at rest
     JNE     +!nextDir
 
     C       R1, R8                      ; Already leaning on it?
@@ -198,6 +233,7 @@ UpdateMurphy:
     MOV     @MURPHY_PUSH_SPRITES(R2), @PUSH_SPRITE
 
 !valid:
+    MOV     R1, R3                      ; R3 = cell to mark as Murphy
     CI      R0, TYPE_INFOTRON << 8
     JNE     +!notInfo
     CALL    @DecInfotronCount
@@ -243,6 +279,7 @@ UpdateMurphy:
 ; -----------------------------------------------------------------------------
 ; StartMove - Begin movement to target cell
 ; R1 = target cell, R2 = initial state, R12 = current cell
+; R3 = cell to mark as Murphy (the target, or the far side of a port)
 ; -----------------------------------------------------------------------------
 !startMove:
     ; Save source cell for interpolation
@@ -254,7 +291,7 @@ UpdateMurphy:
 
     ; Mark target cell as Murphy (prevents enemies entering)
     LI      R0, TYPE_MURPHY << 8
-    MOV     R0, @LEVEL_WORKING(R1)
+    MOV     R0, @LEVEL_WORKING(R3)
 
     ; Update scroll FIRST so tile blanking uses correct scroll values
     CALL    @ScrollToMurphy
@@ -297,15 +334,31 @@ MurphyMoving:
     MOVB    R3, @MURPHY_TILE_INDEX
 
     ; Next frame. Movement is complete when the frame bits wrap
-    INC     @MURPHY_MOVE_STATE
+    A       @MURPHY_STEP, @MURPHY_MOVE_STATE
     MOV     @MURPHY_MOVE_STATE, R3
     ANDI    R3, >0007
     JNE     +!done
 
-    ; Clear source cell in LEVEL_WORKING (no longer occupied)
+    ; Clear source cell in LEVEL_WORKING (no longer occupied), unless it's a port
+    LI      R1, TYPE_MURPHY << 8
     MOV     @MURPHY_SOURCE_CELL, R12
+    CB      R1, @LEVEL_WORKING(R12)
+    JNE     +!sourceDone
     CLR     @LEVEL_WORKING(R12)
+!sourceDone:
 
+    ; Only half way if this cell isn't Murphy's: he's in a port. Go again
+    MOV     @MURPHY_CELL, R3
+    CB      R1, @LEVEL_WORKING(R3)
+    JEQ     +!arrived
+    MOV     R3, @MURPHY_SOURCE_CELL
+    S       R12, @MURPHY_CELL
+    A       R3, @MURPHY_CELL            ; one more cell in the same direction
+    LI      R3, -8
+    A       R3, @MURPHY_MOVE_STATE      ; back to frame 0
+    RET
+
+!arrived:
     CLR     @MURPHY_MOVE_STATE          ; Reset to idle
 
     ; Bring a pushed object to rest in its new cell
