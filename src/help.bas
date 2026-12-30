@@ -14,7 +14,7 @@
 ' res/help.txt
 
 ' all on the last page
-CONST #HELP_KEY_POS             = XY(22, 19) ' which key gives up depends on the keyboard
+CONST #HELP_KEY_POS             = XY(22, 19) ' the key which gives up
 CONST #HELP_BUG_POS             = XY(1, 7)
 CONST #HELP_SNIK_POS            = XY(1, 11)
 
@@ -39,14 +39,10 @@ helpScreen: PROCEDURE
   DEFINE VRAM PLETTER $1800, 0, helpNames2Pletter
   DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs2Pletter
 
-#if TI994A
-  PRINT AT #HELP_KEY_POS, "/"
-#elif COLECOVISION
+#if COLECOVISION
   PRINT AT #HELP_KEY_POS, "*"
-#elif MSX
-  PRINT AT #HELP_KEY_POS, "BACKSPACE"
 #else
-  PRINT AT #HELP_KEY_POS, "DEL"
+  PRINT AT #HELP_KEY_POS, "Q"
 #endif
 
   DMA_INIT($1800, #HELP_PAGES + $1000, 128, 14)
@@ -74,7 +70,7 @@ helpScreen: PROCEDURE
 
     GOSUB updateNavInput
     IF helpHeld = NAV_NONE AND g_nav <> NAV_NONE THEN
-      IF NAV(NAV_OK OR NAV_CANCEL) THEN EXIT WHILE
+      IF NAV(NAV_OK OR NAV_CANCEL OR NAV_HELP) THEN EXIT WHILE
 
       IF NAV(NAV_RIGHT OR NAV_DOWN) THEN
         helpPage = helpPage + 1
@@ -93,12 +89,7 @@ helpScreen: PROCEDURE
   GOSUB menuInit
   GOSUB renderLevelPage
   GOSUB menuOpen
-
-  ' so that the button we came back with doesn't start a level
-  WHILE g_nav
-    WAIT
-    GOSUB updateNavInput
-  WEND
+  GOSUB waitForRelease
 END
 
 ' the snik snak spins and the bug sparks. The rest are animated by their patterns

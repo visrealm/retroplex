@@ -432,8 +432,13 @@ include "gen/pletter/help.pletter.bas"
 ' 32 characters each. 96 is a copyright sign
 menuText:
   DATA BYTE "                   DONE         "
-  DATA BYTE "        PRESS 1 FOR HELP        "
   DATA BYTE "        ", 96, " 2026 VISREALM         "
   DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
+#endif
+#if PLAIN_MENU
+#elif COLECOVISION
+  DATA BYTE "        PRESS * FOR HELP        "
+#else
+  DATA BYTE "        PRESS H FOR HELP        "
 #endif
 include "gen/gpu/gpu-retroplex.bin.pletter.bas"

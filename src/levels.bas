@@ -30,6 +30,7 @@ levelSelect: PROCEDURE
   VDP_ENABLE_INT
   GOSUB soundSelector
   GOSUB menuShow
+  GOSUB waitForRelease
 
   ' SCR_IDX and PAGE persist, so we come back to the level we just played
   WHILE $FF

@@ -100,7 +100,7 @@ END
 
 ' called for each trip around the selector's loop
 menuUpdate: PROCEDURE
-  IF CONT1.KEY = 1 THEN GOSUB helpScreen
+  IF NAV(NAV_HELP) THEN GOSUB helpScreen
 
   IF SCR_IDX <> menuSelected THEN
     I = menuSelected
