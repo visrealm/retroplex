@@ -80,6 +80,7 @@ ExpandLevelData:
     CLR     @PUSH_SPRITES
     CLR     @MURPHY_IDLE_TIME
     CLR     @RED_DISKS
+    CLR     @DISKS_TIMER
     CLR     @PLANT_CELL
     CLR     @EXPL_TIMER_HEAD
     CLR     @EXPL_TIMER_TAIL

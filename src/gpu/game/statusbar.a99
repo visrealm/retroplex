@@ -14,6 +14,7 @@ TIME_TICKS          BSS 2
 TIME_SEC            BSS 2
 TIME_MIN            BSS 2
 TIME_HOUR           BSS 2
+DISKS_TIMER         BSS 2               ; Frames left of showing the red disk count
 NUM_BUFFER          BSS 4               ; Shared buffer for 2-3 digit display
 
 TIME_TEXT_STRUCT:
@@ -25,6 +26,22 @@ INFO_TEXT_STRUCT:
     BYTE    0, INFO_Y
     DATA    NUM_BUFFER
     BYTE    >03, >40
+
+DISKS_TEXT_STRUCT:
+    BYTE    0, INFO_Y
+    DATA    NUM_BUFFER
+    BYTE    >02, >90
+
+; Two pixels to a byte
+DISKS_ICON_ON:
+    BYTE    >55, >55, >50
+    BYTE    >9A, >AA, >90
+    BYTE    >9A, >AA, >90
+    BYTE    >99, >99, >90
+    BYTE    >93, >33, >90
+    BYTE    >93, >03, >90
+DISKS_ICON_OFF:
+    BSS     18
 
 InitTime:
     CLR     @TIME_TICKS
@@ -75,15 +92,45 @@ DecInfotronCount:
 !done:
     RET
 
+; Infotrons left. The red disk count takes over for a while whenever it changes
 UpdateInfotrons:
+    LI      R6, INFO_X
+    MOV     @INFOTRON_COUNT, R2
+    LI      R3, 3
     LI      R0, INFO_TEXT_STRUCT
+
+    MOV     @DISKS_TIMER, R1
+    JEQ     +!render
+    LI      R4, DISKS_ICON_OFF
+    DEC     @DISKS_TIMER
+    JEQ     +!icon
+
+    LI      R4, DISKS_ICON_ON
+    LI      R6, DISKS_X
+    MOV     @RED_DISKS, R2
+    CI      R2, 99
+    JLE     +!fits
+    LI      R2, 99
+!fits:
+    LI      R3, 2
+    LI      R0, DISKS_TEXT_STRUCT
+
+!icon:
+    LI      R5, DISKS_ICON
+!row:
+    MOVB    *R4+, *R5+
+    MOVB    *R4+, *R5+
+    MOVB    *R4+, *R5+
+    AI      R5, 64 - 3
+    CI      R5, DISKS_ICON + (6 * 64)
+    JL      -!row
+
+!render:
     LI      R1, BMP_X
     MOV     *R0+, *R1+
     MOV     *R0+, *R1+
     MOV     *R0+, *R1+
-    LI      R1, INFO_X
-    MOV     @INFOTRON_COUNT, R2
-    LI      R3, 3
+    MOV     R6, R1
     CALL    @ConvertNum
     CALL    @RenderText
     RET

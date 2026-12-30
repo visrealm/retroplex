@@ -263,6 +263,8 @@ UpdateMurphy:
     BL      @Lean
     JNE     +!idle
     DEC     @RED_DISKS
+    LI      R0, DISKS_FRAMES
+    MOV     R0, @DISKS_TIMER
     MOV     R12, @PLANT_CELL
     LI      R0, PLANT_FUSE_FRAMES
     MOV     R0, @PLANT_TIMER
@@ -334,6 +336,8 @@ UpdateMurphy:
     C       R1, @PLANT_CELL             ; Too late to take back a planted one
     JEQ     +!notInfo
     INC     @RED_DISKS
+    LI      R2, DISKS_FRAMES
+    MOV     R2, @DISKS_TIMER
 !notInfo:
     ; Can move! Load direction state
     MOV     @2(R6), R2                  ; Load direction state from table
