@@ -117,6 +117,7 @@ main: PROCEDURE
   END IF
 
   GOSUB levelSelect
+  GOSUB palFadeOut
 
   VDP_REG(2) = defaultReg(2)
   VDP_REG(3) = defaultReg(3)
