@@ -34,6 +34,7 @@ LAST_SCROLL_TILE_Y  BSS 2               ; Previous frame's tile Y
 
 ; Process list prevents double-processing when objects move down/right
 PROCESS_LIST        BSS 1024            ; Array of 512 word entries (offset + function)
+PROCESS_LIST_LAST   EQU PROCESS_LIST + 1022 ; Last entry, kept for the end marker
 
 ; Current enemy being processed
 CURRENT_ENEMY_ID    BSS 2               ; Enemy type ID

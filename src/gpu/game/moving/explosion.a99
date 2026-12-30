@@ -413,6 +413,9 @@ AddExplosionTimer:
     ; Queue full - evict oldest (head) entry to make room, then add new entry
     PUSH    R0                          ; save new position
     PUSH    R1                          ; save new timer value
+    PUSH    R6                          ; the explosion adding this entry is still
+    PUSH    R7                          ; looping in DoExplosionPattern, and the
+    PUSH    R8                          ; one below would overwrite its state
 
     ; Load head entry
     MOV     @EXPL_TIMER_HEAD, R2
@@ -439,6 +442,9 @@ AddExplosionTimer:
     CALL    @DetonateBigExplosion       ; R0 = evicted position
 
 !evictDone:
+    POP     R8
+    POP     R7
+    POP     R6
     ; Restore new entry params and retry (pool now has a free slot)
     POP     R1
     POP     R0
