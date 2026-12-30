@@ -75,6 +75,7 @@ GameFrame:
     INC     @FRAME_COUNTER
 
     CALL    @UpdateExplosionTimers
+    CALL    @UpdatePlantedDisk
     CALL    @GenerateMovingObjectList
     CALL    @InitSATFrameBuffers
     MOV     @SHOULD_KILL_MURPHY, R0     ; skip Murphy update when dead

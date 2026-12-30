@@ -75,11 +75,16 @@ LEFT_PRESSED        BSS 1               ; left direction pressed
 RIGHT_PRESSED       BSS 1               ; right direction pressed
 UP_PRESSED          BSS 1               ; up direction pressed
 DOWN_PRESSED        BSS 1               ; down direction pressed
+FIRE_PRESSED        BSS 2               ; fire pressed (first byte)
 FACING_LEFT         BSS 1               ; murphy face direction
                     BSS 1               ; padding for word alignment
 MURPHY_SOURCE_CELL  BSS 2               ; Cell Murphy is moving FROM
 MURPHY_STEP         BSS 2               ; Animation frames per game frame (2 = in a port)
-PUSH_CELL           BSS 2               ; Object Murphy is leaning on (0 = none)
+MURPHY_MARK         BSS 2               ; What the cell he is moving into (or eating) is marked with
+RED_DISKS           BSS 2               ; Red disks Murphy is carrying
+PLANT_CELL          BSS 2               ; Where one has been planted (0 = none)
+PLANT_TIMER         BSS 2               ; Frames until it detonates
+PUSH_CELL           BSS 2               ; Object Murphy is leaning on (0 = none). His own cell = planting
 PUSH_DELAY          BSS 2               ; Frames left until it moves
 PUSH_DEST           BSS 2               ; Cell the moving object is going to
 PUSH_SPRITE         BSS 2               ; Its pattern:attributes (0 = nothing moving)

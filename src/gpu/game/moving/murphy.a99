@@ -15,6 +15,7 @@
 ; -----------------------------------------------------------------------------
 ; Murphy is always rendered as a sprite with smooth cell-to-cell movement.
 ; State machine: idle (0) or moving (direction*8 + frame)
+; Eating a neighbouring tile (fire + direction) is a move with no direction
 ; Direction encoding: 1=Up, 2=Left, 3=Down, 4=Right (in bits 3-5)
 ; CalcSpritePos uses: 0=U, 2=L, 4=D, 6=R -> convert with (dir-1)*2
 ; =============================================================================
@@ -41,15 +42,15 @@ MURPHY_MOVE_TABLE:
 ; Tiles Murphy can act on. Position in the list decides the action, so keep the
 ; groups together.
 MURPHY_TILES:
-    BYTE    TYPE_EMPTY                  ; --- enter
+    BYTE    TYPE_EMPTY                  ; --- enter (empty first: fire skips it)
     BYTE    TYPE_BASE
     BYTE    TYPE_INFOTRON
     BYTE    TYPE_DISK_RED
 MURPHY_ENTER_END:
+    BYTE    TYPE_TERMINAL               ; --- detonate the yellow disks
+MURPHY_TERMINAL_END:                    ; fire + direction only works up to here
     BYTE    TYPE_EXIT                   ; --- leave the level
 MURPHY_EXIT_END:
-    BYTE    TYPE_TERMINAL               ; --- detonate the yellow disks
-MURPHY_TERMINAL_END:
     BYTE    TYPE_DISK_YELLOW            ; --- push any direction
 MURPHY_PUSH_ANY_END:
     BYTE    TYPE_ZONK                   ; --- push left/right only
@@ -126,6 +127,10 @@ UpdateMurphy:
     LI      R0, 1
     MOV     R0, @MURPHY_STEP
 
+    CLR     R9
+    MOVB    @FIRE_PRESSED, R9
+    SRL     R9, 12                      ; R9 = 1 if fire is pressed, otherwise 0
+
     ; Data-driven input check (table order matches input flag layout)
     LI      R5, LEFT_PRESSED            ; Input flags are consecutive bytes
     LI      R6, MURPHY_MOVE_TABLE       ; Table pointer
@@ -153,7 +158,11 @@ UpdateMurphy:
 !kill:
     ; Bug is only deadly when zapping (state high bit clear); dormant = walk through
     CI      R0, TYPE_BUG << 8
-    JNE     +!doKill
+    JEQ     +!bug
+    MOV     R9, R9                      ; Enemies can't be eaten
+    JEQ     +!doKill
+    JMP     +!nextDir
+!bug:
     MOVB    @STATUS_WORKING(R1), R3     ; state byte into high byte of R3
     JLT     +!valid                     ; high bit set = dormant, consume like base
 
@@ -171,11 +180,15 @@ UpdateMurphy:
     MOV     @LEVEL_WORKING(R3), R4      ; R4 = its contents (0 = empty)
 
     LI      R2, MURPHY_TILES
+    A       R9, R2                      ; Skip empty if fire is pressed
 !tileLoop:
     CB      *R2+, R0                    ; Compare table byte with tile type
     JEQ     +!found                     ; Match found (R2 = one past it)
     CI      R2, MURPHY_TILES_END
     JNE     -!tileLoop                  ; More entries to check
+
+    MOV     R9, R9
+    JNE     +!nextDir
 
     ; Port? Murphy goes straight through, so the far side must be empty
     MOV     R4, R4
@@ -191,56 +204,87 @@ UpdateMurphy:
     INC     @MURPHY_STEP                ; double speed
     JMP     +!notInfo                   ; R3 = far side gets marked, not the port
 
+!nextDir:
+    AI      R6, 6                       ; Next table entry (3 words)
+    DEC     R7
+    JNE     -!checkLoop
+
+    ; Nowhere to go. Holding only fire plants a red disk, by leaning on his own cell
+    LI      R0, INPUT_OK << 8
+    CB      R0, @USER_INPUT
+    JNE     +!idle
+    MOV     @RED_DISKS, R0
+    JEQ     +!idle
+    MOV     @PLANT_CELL, R0
+    JNE     +!idle                      ; Only one at a time
+    MOV     R12, R1
+    LI      R4, PLANT_FRAMES
+    BL      @Lean
+    JNE     +!idle
+    DEC     @RED_DISKS
+    MOV     R12, @PLANT_CELL
+    LI      R0, PLANT_FUSE_FRAMES
+    MOV     R0, @PLANT_TIMER
+!idle:
+    B       @MurphyIdle
+
 !found:
     CI      R2, MURPHY_ENTER_END
-    JLE     +!valid
+    JH      +!notEnter
+    MOVB    @STATUS_WORKING(R1), R2     ; Infotrons can't be taken mid-fall
+    JNE     -!nextDir
+    JMP     +!valid
+
+!notEnter:
+    CI      R2, MURPHY_TERMINAL_END
+    JEQ     +!terminal
+    MOV     R9, R9
+    JNE     -!nextDir
     CI      R2, MURPHY_EXIT_END
     JNE     +!tryPush
 
     ; Exit is just a wall until the infotron quota is met. Murphy doesn't move
     ; into it - GameFrame ignores input from here and halts after the countdown.
     MOV     @INFOTRON_COUNT, R2
-    JNE     +!nextDir
+    JNE     -!nextDir
     SETO    @LEVEL_COMPLETE
     LI      R2, EXIT_FRAMES
     MOV     R2, @EXIT_COUNTDOWN
-    JMP     +!renderIdle
+    JMP     MurphyIdle
 
 !tryPush:
-    CI      R2, MURPHY_TERMINAL_END
-    JEQ     +!terminal
     CI      R7, 3                       ; 4 = left, 3 = right, 2 = up, 1 = down
     JHE     +!pushDirOk
     CI      R2, MURPHY_PUSH_ANY_END
-    JNE     +!nextDir
+    JNE     -!nextDir
 !pushDirOk:
     MOV     R4, R4                      ; Nothing in the way...
-    JNE     +!nextDir
+    JNE     -!nextDir
     MOVB    @STATUS_WORKING(R1), R4     ; ...and the object must be at rest
-    JNE     +!nextDir
+    JNE     -!nextDir
 
-    C       R1, R8                      ; Already leaning on it?
-    JEQ     +!leaning
     LI      R4, PUSH_FRAMES
-    MOV     R4, @PUSH_DELAY
-!leaning:
-    MOV     R1, @PUSH_CELL
-    DEC     @PUSH_DELAY
+    BL      @Lean
     JNE     +!valid                     ; Not yet: turn to face it, but stay put
 
-    CLR     @PUSH_CELL
     MOV     R3, @PUSH_DEST
     ORI     R0, STATE_PUSHED
     MOV     R0, @LEVEL_WORKING(R3)      ; Object owns its destination from here
-    AI      R2, -(MURPHY_TERMINAL_END + 1)
+    AI      R2, -(MURPHY_EXIT_END + 1)
     SLA     R2, 1
     MOV     @MURPHY_PUSH_SPRITES(R2), @PUSH_SPRITE
 
 !valid:
     MOV     R1, R3                      ; R3 = cell to mark as Murphy
     CI      R0, TYPE_INFOTRON << 8
-    JNE     +!notInfo
+    JNE     +!notInfotron
     CALL    @DecInfotronCount
+!notInfotron:
+    CI      R0, TYPE_DISK_RED << 8
+    JNE     +!notInfo
+    C       R1, @PLANT_CELL             ; Too late to take back a planted one
+    JEQ     +!notInfo
+    INC     @RED_DISKS
 !notInfo:
     ; Can move! Load direction state
     MOV     @2(R6), R2                  ; Load direction state from table
@@ -253,15 +297,7 @@ UpdateMurphy:
 !faced:
     MOV     @PUSH_CELL, R0
     JEQ     +!startMove
-    JMP     +!renderIdle                ; Still leaning
-
-!nextDir:
-    AI      R6, 6                       ; Next table entry (3 words)
-    DEC     R7
-    JNE     -!checkLoop
-
-    ; No input - render Murphy idle at current position
-    JMP     +!renderIdle
+    JMP     MurphyIdle                  ; Still leaning
 
     ; Terminal: blow up every yellow disk. No need to remember it has been used,
     ; there are none left to find next time.
@@ -280,10 +316,10 @@ UpdateMurphy:
     MOV     @MURPHY_CELL, R12           ; fall through
 
 ; -----------------------------------------------------------------------------
-; RenderIdle - Render Murphy as sprite at current cell (no movement)
+; MurphyIdle - Render Murphy as sprite at current cell (no movement)
 ; R12 = current cell
 ; -----------------------------------------------------------------------------
-!renderIdle:
+MurphyIdle:
     ; Blank the tile under Murphy (needed for initial level state)
     LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
     CALL    @RenderTempTile
@@ -292,10 +328,8 @@ UpdateMurphy:
     CLR     R0
     MOVB    R0, @MURPHY_TILE_INDEX
 
-    ; Frame 0 of a move down into the cell below is exactly this cell
-    AI      R12, TILE_BELOW
-    LI      R4, MURPHY_DIR_DOWN
-    JMP     DrawMurphy
+    CLR     R4                          ; No direction
+    B       @DrawMurphy
 
 ; -----------------------------------------------------------------------------
 ; StartMove - Begin movement to target cell
@@ -303,16 +337,26 @@ UpdateMurphy:
 ; R3 = cell to mark as Murphy (the target, or the far side of a port)
 ; -----------------------------------------------------------------------------
 !startMove:
+    LI      R0, TYPE_MURPHY << 8        ; Mark the target as Murphy (prevents enemies entering)
+    MOV     R9, R9
+    JEQ     +!notEating
+
+    ; Eating: stay in this cell, with the tile being eaten as the one that gets
+    ; blanked now and cleared at the end
+    LI      R0, MARKER_SNAP
+    MOV     R12, R1
+    MOV     R3, R12
+    LI      R2, 1                       ; frame 1, no direction
+!notEating:
+    MOV     R0, @MURPHY_MARK
+    MOV     R0, @LEVEL_WORKING(R3)
+
     ; Save source cell for interpolation
     MOV     R12, @MURPHY_SOURCE_CELL
     ; Update MURPHY_CELL to destination
     MOV     R1, @MURPHY_CELL
     ; Save state
     MOV     R2, @MURPHY_MOVE_STATE
-
-    ; Mark target cell as Murphy (prevents enemies entering)
-    LI      R0, TYPE_MURPHY << 8
-    MOV     R0, @LEVEL_WORKING(R3)
 
     ; Update scroll FIRST so tile blanking uses correct scroll values
     CALL    @ScrollToMurphy
@@ -361,9 +405,10 @@ MurphyMoving:
     JNE     +!done
 
     ; Clear source cell in LEVEL_WORKING (no longer occupied), unless it's a port
+    ; or has been blown up
     LI      R1, TYPE_MURPHY << 8
     MOV     @MURPHY_SOURCE_CELL, R12
-    CB      R1, @LEVEL_WORKING(R12)
+    CB      @MURPHY_MARK, @LEVEL_WORKING(R12)
     JNE     +!sourceDone
     CLR     @LEVEL_WORKING(R12)
 !sourceDone:
@@ -413,6 +458,46 @@ MurphyMoving:
     RET
 
 ; -----------------------------------------------------------------------------
+; Lean - Count down while Murphy leans on the same cell
+; Input:  R1 = cell, R4 = frames needed, R8 = cell he was leaning on last frame
+; Output: EQ when done
+; -----------------------------------------------------------------------------
+Lean:
+    C       R1, R8
+    JEQ     +!leaning
+    MOV     R4, @PUSH_DELAY
+!leaning:
+    MOV     R1, @PUSH_CELL
+    DEC     @PUSH_DELAY
+    JNE     +!done
+    CLR     @PUSH_CELL                  ; Leaves the status alone
+!done:
+    RT
+
+; -----------------------------------------------------------------------------
+; UpdatePlantedDisk - Show the planted red disk once its cell is empty, and
+; detonate it when its time is up, whatever is there by then
+; Modifies: R0-R9, R12
+; -----------------------------------------------------------------------------
+UpdatePlantedDisk:
+    MOV     @PLANT_CELL, R12
+    JEQ     +!done
+    MOV     @LEVEL_WORKING(R12), R0
+    JNE     +!shown
+    LI      R0, TYPE_DISK_RED << 8
+    MOV     R0, @LEVEL_WORKING(R12)
+    CLR     R5
+    CALL    @RenderTempTile
+!shown:
+    DEC     @PLANT_TIMER
+    JNE     +!done
+    CLR     @PLANT_CELL
+    MOV     R12, R0
+    B       @DetonateBigExplosion       ; tail call
+!done:
+    RET
+
+; -----------------------------------------------------------------------------
 ; DrawMurphy / DrawMoving - Register the sprite for something moving into a cell
 ; Input:  R12 = destination cell, R4 = direction << 3 | frame
 ;         R6 = pattern:attributes (DrawMoving only)
@@ -422,6 +507,11 @@ DrawMurphy:
     CALL    @GetMurphySpriteData        ; R2 = pattern:attributes
     MOV     R2, R6
 DrawMoving:
+    CI      R4, 8
+    JHE     +!hasDir
+    LI      R4, MURPHY_DIR_DOWN         ; No direction: frame 0 of a move down into
+    AI      R12, TILE_BELOW             ; the cell below is exactly this cell
+!hasDir:
     MOV     R4, R2
     SRL     R2, 3                       ; direction code (1-4)
     DEC     R2

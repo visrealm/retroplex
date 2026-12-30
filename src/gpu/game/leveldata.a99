@@ -75,6 +75,8 @@ ExpandLevelData:
     CLR     @EXIT_COUNTDOWN
     CLR     @LEVEL_COMPLETE
     CLR     @PUSH_SPRITE
+    CLR     @RED_DISKS
+    CLR     @PLANT_CELL
     CLR     @EXPL_TIMER_HEAD
     CLR     @EXPL_TIMER_TAIL
 

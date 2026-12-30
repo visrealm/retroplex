@@ -150,7 +150,8 @@ ScrollToMurphy:
 
     ; Apply sub-cell offset if moving
     MOV     @MURPHY_MOVE_STATE, R3
-    JEQ     +!noOffset                  ; state 0 = idle, no offset
+    CI      R3, 8
+    JL      +!noOffset                  ; no direction = idle or eating, no offset
 
     ; Extract frame and direction from state
     ; State = direction*8 + frame, direction: 1=U, 2=L, 3=D, 4=R
