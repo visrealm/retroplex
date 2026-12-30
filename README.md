@@ -20,8 +20,6 @@ Any of the following, fitted with a **PICO9918** (or compatible enhanced VDP wit
 
 Can be compiled for other targets supported by CVBasic too.
 
-The original F18A is not currently supported - it does not have enough VRAM to hold all of RetroPLEX's assets and GPU code. Making it fit is on the roadmap.
-
 ### Video
 
 [![RetroPLEX gameplay](https://img.visualrealmsoftware.com/youtube/thumb/A4wrG8Qgm84)](https://youtu.be/A4wrG8Qgm84)
