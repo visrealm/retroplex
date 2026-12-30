@@ -50,8 +50,11 @@ menuInit: PROCEDURE
   END IF
 
   ' the same font in all three planes makes it use the first and last colours
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 32 * 8, 64 * 8, fontPattPletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 32 * 8, 64 * 8, fontPattPletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
+  DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB2 + 32 * 8, 128, 4)
+  GOSUB gpuWait
+  DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB3 + 32 * 8, 128, 4)
+  GOSUB gpuWait
 
   BANKSEL(MENU_BANK)
   DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, menuPatt0Pletter

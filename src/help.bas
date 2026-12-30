@@ -19,47 +19,60 @@ CONST #HELP_BUG_POS             = XY(1, 7)
 CONST #HELP_SNIK_POS            = XY(1, 11)
 
 CONST HELP_LAST_PAGE            = 2
-CONST #HELP_PAGES               = $C000 ' they wait up here. 2K each, names and attributes
-
 DIM helpPage
 DIM helpHeld
 
-helpScreen: PROCEDURE
-  GOSUB menuClose
+' where the pages wait. names and attributes, as they are at $1800
+#helpPages:
+  DATA $EC00, $F400, $A900
 
-  ' the font goes over some of the tiles. We don't use those ones
-  BANKSEL(1)
-  GOSUB loadTiles
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 0, fontPattPletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 32 * 8, 0, fontPattPletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 32 * 8, 0, fontPattPletter
-  DEFINE VRAM PLETTER $2F80, 0, palettePletter
-
+' unpack the pages, once
+helpLoad: PROCEDURE
   BANKSEL(MENU_BANK)
+  DEFINE VRAM PLETTER $1800, 0, helpNames0Pletter
+  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs0Pletter
+  DMA_INIT($1800, #helpPages(0), 128, 14)
+  GOSUB gpuWait
+  DEFINE VRAM PLETTER $1800, 0, helpNames1Pletter
+  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs1Pletter
+  DMA_INIT($1800, #helpPages(1), 128, 14)
+  GOSUB gpuWait
   DEFINE VRAM PLETTER $1800, 0, helpNames2Pletter
   DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs2Pletter
-
 #if COLECOVISION
   PRINT AT #HELP_KEY_POS, "*"
 #else
   PRINT AT #HELP_KEY_POS, "Q"
 #endif
-
-  DMA_INIT($1800, #HELP_PAGES + $1000, 128, 14)
-  GOSUB gpuWait
-  DEFINE VRAM PLETTER $1800, 0, helpNames1Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs1Pletter
-  DMA_INIT($1800, #HELP_PAGES + $0800, 128, 14)
-  GOSUB gpuWait
-  DEFINE VRAM PLETTER $1800, 0, helpNames0Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs0Pletter
-  DMA_INIT($1800, #HELP_PAGES, 128, 14)
+  DMA_INIT($1800, #helpPages(2), 128, 14)
   GOSUB gpuWait
   BANKSEL(1)
+END
+
+helpScreen: PROCEDURE
+  GOSUB palFadeOut
+  GOSUB gpuWait
+
+  ' put the menu aside, patterns and all, where the game's GPU code goes
+  DMA_INIT($0000, #GPU_START_ADDR, 128, 64)
+  GOSUB gpuWait
+
+  ' every tile, except for where the menu has the font (32 to 95 in all three planes)
+  DMA_INIT(#TILE_CACHE, $0000, 128, 2)
+  GOSUB gpuWait
+  DMA_INIT(#TILE_CACHE + $0300, $0300, 128, 12)
+  GOSUB gpuWait
+  DMA_INIT(#TILE_CACHE + $0B00, $0B00, 128, 12)
+  GOSUB gpuWait
+  DMA_INIT(#TILE_CACHE + $1300, $1300, 128, 10)
+  GOSUB gpuWait
+  DMA_INIT(#helpPages(0), $1800, 128, 14)
+  GOSUB gpuWait
 
   VPOKE #VDP_SPRITE_ATTR, $D0
+  DEFINE VRAM PLETTER $2F80, 0, palettePletter
   GOSUB palFadeLoad
-  GOSUB menuOpen
+  GOSUB palFadeIn
 
   helpPage = 0
   helpHeld = g_nav
@@ -80,15 +93,22 @@ helpScreen: PROCEDURE
       ELSE
         helpPage = helpPage - 1
       END IF
-      DMA_INIT(#HELP_PAGES + helpPage * 2048, $1800, 128, 14)
+      DMA_INIT(#helpPages(helpPage), $1800, 128, 14)
     END IF
     helpHeld = g_nav
   WEND
 
-  GOSUB menuClose
-  GOSUB menuInit
-  GOSUB renderLevelPage
-  GOSUB menuOpen
+  GOSUB palFadeOut
+  GOSUB gpuWait
+  DMA_INIT(#GPU_START_ADDR, $0000, 128, 64)
+  GOSUB gpuWait
+
+  VPOKE #VDP_SPRITE_ATTR, LOGO_MURPHY_Y - 1
+  BANKSEL(MENU_BANK)
+  DEFINE VRAM PLETTER $2F80, 0, menuPalettePletter
+  BANKSEL(1)
+  GOSUB palFadeLoad
+  GOSUB palFadeIn
   GOSUB waitForRelease
 END
 
@@ -125,15 +145,3 @@ helpSnikFrames:
   DATA BYTE $DB, $D9, $DA, $D8, $60, $60
   DATA BYTE $D2, $D0, $D3, $D1, $40, $40
   DATA BYTE $DA, $D8, $DB, $D9, $40, $40
-
-' interrupts stay on, so that the music carries on while we load
-menuClose: PROCEDURE
-  GOSUB palFadeOut
-  VDP_ENABLE_INT_DISP_OFF
-  GOSUB gpuWait
-END
-
-menuOpen: PROCEDURE
-  VDP_ENABLE_INT
-  GOSUB palFadeIn
-END

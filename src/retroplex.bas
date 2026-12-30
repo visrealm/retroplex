@@ -29,6 +29,7 @@ CONST #TILE_MAPPING_ADDR        = $2300
 CONST #TILE_MAP_ADV_ADDR        = $2B00
 CONST #LEVEL_STAGING_ADDR       = $1800 ' Temporary staging for 1-byte level data
 CONST #SLURP_ADDR               = $A000 ' Frames of things being slurped
+CONST #TILE_CACHE               = $D400 ' The patterns for $0000 to $17FF
 CONST #LEVEL_WORKING_ADDR       = $9000 ' GPU expands to 2-byte tiles here
 
 CONST #BMP_X                    = $2F06
@@ -44,7 +45,7 @@ CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the ex
 CONST #VDP_LEVEL_SECONDS        = $2F1A ' 2 bytes. how long the level has taken
 CONST #VDP_SFX                  = $2F18 ' set by the GPU to play a sound effect
 
-CONST #GPU_START_ADDR           = $B400
+CONST #GPU_START_ADDR           = $B400 ' 8K, up to the tile cache
 CONST #GPU_LOAD_LEVEL           = #GPU_START_ADDR
 CONST #GPU_UPDATE_SCROLL        = #GPU_START_ADDR + 4
 CONST #GPU_RENDER_TEXT          = #GPU_START_ADDR + 8
@@ -59,6 +60,7 @@ include "input.bas"
 
 ON FRAME GOSUB sfxFrame
 
+DIM tilesLoaded
 DIM saveChanged ' there is a new best time to save
 
 main: PROCEDURE
@@ -82,8 +84,8 @@ main: PROCEDURE
   FILL_BUFFER($f0)
   DEFINE VRAM $2000, 32, VARPTR rowBuffer(0)
 
-  ' font for hardware check and level selector
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
+  ' font for hardware check
+  IF tilesLoaded = 0 THEN DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
 
   ' Check for PICO9918
   IF isPICO9918 = FALSE THEN
@@ -107,6 +109,13 @@ main: PROCEDURE
     WEND
   END IF
 
+  ' unpacking is slow, so only do it once
+  IF tilesLoaded = 0 THEN
+    tilesLoaded = 1
+    GOSUB loadTiles
+    GOSUB helpLoad
+  END IF
+
   GOSUB levelSelect
 
   VDP_REG(2) = defaultReg(2)
@@ -121,7 +130,8 @@ main: PROCEDURE
 
   BANKSEL(1)
 
-  GOSUB loadTiles
+  DMA_INIT(#TILE_CACHE, $0000, 128, 48)
+  GOSUB gpuWait
 
   VPOKE #VDP_SPRITE_ATTR, $d0 ' Initialize upper SAT terminator
   VPOKE #VDP_SPRITE_ATTR + $80, $d0 ' Initialize lower SAT terminator ($2780)
@@ -326,8 +336,9 @@ palFadeOut: PROCEDURE
   WAIT
 END
 
-' patterns for everything in a level. needs bank 1
+' patterns for everything in a level. keeps them in the cache
 loadTiles: PROCEDURE
+  BANKSEL(1)
   DEFINE VRAM PLETTER #VDP_PATT_TAB1, 0, tiles1Patt0Pletter
   DEFINE VRAM PLETTER #VDP_PATT_TAB2, 0, tiles1Patt1Pletter
   DEFINE VRAM PLETTER #VDP_PATT_TAB3, 0, tiles1Patt2Pletter
@@ -339,6 +350,9 @@ loadTiles: PROCEDURE
   DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
   DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
   DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
+
+  DMA_INIT($0000, #TILE_CACHE, 128, 48)
+  GOSUB gpuWait
 END
 
 ' the tiles which are always moving. call this every frame
