@@ -54,6 +54,8 @@ GameFrame:
     JNE     +!countdown
     LI      R0, 128                     ; init 128-frame countdown
     MOV     R0, @SHOULD_KILL_MURPHY
+    LI      R0, SFX_DEATH << 8
+    CALL    @PlaySound
     JMP     +!skipInput
 
 !countdown:

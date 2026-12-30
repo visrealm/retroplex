@@ -234,7 +234,8 @@ SFX_FALL            EQU 3
 SFX_BUG             EQU 4
 SFX_INFOTRON        EQU 5
 SFX_EXPLOSION       EQU 6
-SFX_EXIT            EQU 7
+SFX_DEATH           EQU 7               ; this and the exit stop the music
+SFX_EXIT            EQU 8
 
 ; =============================================================================
 ; EXPLOSION TIMER QUEUE

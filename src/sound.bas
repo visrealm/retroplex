@@ -14,7 +14,7 @@
 ' the noise (drums) while they play.
 
 ' effect ids, in order of priority. must match SFX_xxx in constants.a99
-CONST SFX_EXIT                  = 7
+CONST SFX_DEATH                 = 7 ' this and the exit stop the music
 CONST SFX_RETRIGGER             = 8 ' steps before an effect can interrupt itself
 
 #if NABU
@@ -33,11 +33,13 @@ DIM sfxTick
 DIM sfxSteps ' played so far
 DIM sfxVol
 DIM sfxTone
+DIM musicOver ' stopped until we're back at the level selector
 
 ' -----------------------------------------------------------------------------
 ' start the music, for the level selector. It carries on into the level
 ' -----------------------------------------------------------------------------
 soundSelector: PROCEDURE
+    musicOver = FALSE
     GOSUB musicPlay
     PLAY FULL
   END
@@ -70,8 +72,11 @@ sfxUpdate: PROCEDURE
       VPOKE #VDP_SFX, 0
       IF CH > sfxId OR (CH = sfxId AND sfxSteps >= SFX_RETRIGGER) THEN
         sfxId = 0 ' keep sfxFrame away while we change it
-        PLAY SIMPLE NO DRUMS ' we need the noise channel
-        IF CH = SFX_EXIT THEN GOSUB soundPause
+        IF CH >= SFX_DEATH THEN
+          musicOver = TRUE
+          GOSUB soundPause
+        END IF
+        IF NOT musicOver THEN PLAY SIMPLE NO DRUMS ' we need the noise channel
         sfxPos = sfxStart(CH - 1)
         sfxTick = 0
         sfxSteps = 0
@@ -105,7 +110,7 @@ sfxFrame: PROCEDURE
         sfxPos = sfxPos + 1
         IF sfxSteps < SFX_RETRIGGER THEN sfxSteps = sfxSteps + 1
         IF sfxTone = 0 THEN ' end
-          IF sfxId <> SFX_EXIT THEN PLAY FULL
+          IF NOT musicOver THEN PLAY FULL
           sfxId = 0
         END IF
       END IF
@@ -120,11 +125,12 @@ sfxStart:
   DATA BYTE 19 ' bug
   DATA BYTE 27 ' infotron
   DATA BYTE 42 ' explosion
+  DATA BYTE 42 ' Murphy's explosion
   DATA BYTE 69 ' exit
 
 #if NOT SOUND_AY
 sfxNoise:
-  DATA BYTE 5, 5, 6, 5, 4, 6, 4
+  DATA BYTE 5, 5, 6, 5, 4, 6, 6, 4
 #endif
 
 ' steps are two frames each. shaped after the original samples
