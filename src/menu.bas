@@ -17,7 +17,7 @@ CONST MENU_FOOTER               = MENU_TOP + MENU_ROWS + 1 ' between two strips,
 
 CONST #MENU_ATTR                = $1C00 ' a palette for each position on the screen
 CONST #MENU_TEXT                = $1F00 ' lines which take turns at the bottom. 32 bytes each
-CONST MENU_TEXT_COUNT           = 3
+CONST MENU_TEXT_COUNT           = 4
 CONST MENU_TEXT_FRAMES          = 200
 
 ' tile attributes. see PALETTES in menu_to_bas.py
@@ -100,6 +100,8 @@ END
 
 ' called for each trip around the selector's loop
 menuUpdate: PROCEDURE
+  IF CONT1.KEY = 1 THEN GOSUB helpScreen
+
   IF SCR_IDX <> menuSelected THEN
     I = menuSelected
     menuSelected = SCR_IDX

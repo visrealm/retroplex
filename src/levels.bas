@@ -71,15 +71,17 @@ levelSelect: PROCEDURE
 
     GOSUB menuUpdate
 
-    ' The debounce is for the direction keys, which repeat while held. Enter is a
-    ' single-frame pulse, so testing it only at the top of the loop drops it on
-    ' whichever of these frames it lands in.
-    FOR I = 0 TO 4
-      WAIT
-      GOSUB updateNavInput
-      IF NAV(NAV_OK) THEN EXIT FOR
-      IF g_nav = NAV_NONE THEN EXIT FOR
-    NEXT I
+    ' The debounce is for the direction keys, which repeat while held. Only after one
+    ' we've acted on. A tap which begins and ends in here is lost. Enter is a
+    ' single-frame pulse, so we need to test it in here too.
+    IF g_nav THEN
+      FOR I = 0 TO 4
+        WAIT
+        GOSUB updateNavInput
+        IF NAV(NAV_OK) THEN EXIT FOR
+        IF g_nav = NAV_NONE THEN EXIT FOR
+      NEXT I
+    END IF
 
     ' g_nav still holds whatever broke the loop above, so the press survives.
     IF NAV(NAV_OK) THEN EXIT WHILE

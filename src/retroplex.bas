@@ -119,17 +119,7 @@ main: PROCEDURE
 
   BANKSEL(1)
 
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1, 0, tiles1Patt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2, 0, tiles1Patt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3, 0, tiles1Patt2Pletter
-
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, tiles2Patt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 96 * 8, 0, tiles2Patt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 96 * 8, 0, tiles2Patt2Pletter
-
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
+  GOSUB loadTiles
 
   VPOKE #VDP_SPRITE_ATTR, $d0 ' Initialize upper SAT terminator
   VPOKE #VDP_SPRITE_ATTR + $80, $d0 ' Initialize lower SAT terminator ($2780)
@@ -193,9 +183,9 @@ main: PROCEDURE
   VPOKE #BMP_TEXT_COLOR, $90
   VDP_REG($37) = #GPU_RENDER_TEXT ' set gpu start address lsb (triggers) 
 
+  GOSUB gpuWait ' it's still reading the title from there
   DEFINE VRAM $1f00, 3, VARPTR INFTEXT(0)
 
-  GOSUB gpuWait
   VPOKE #BMP_X, 114
   VPOKE #BMP_TEXT_LEN, 3
   VPOKE #BMP_TEXT_COLOR, $40
@@ -307,16 +297,7 @@ main: PROCEDURE
   ' level finished? remember the time and move the level selector on to the next one
   IF VPEEK(#VDP_LEVEL_COMPLETE) THEN GOSUB levelFinished
 
-  ' fade the palette out over 32 frames
-  VDP_REG($36) = $3F ' set gpu start address msb
-  FOR C = 15 TO 0 STEP -1
-    WAIT
-    WAIT
-    VPOKE $3EFF, C
-    VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
-  NEXT C
-
-  WAIT
+  GOSUB palFadeOut
 
   GOSUB soundPause
   VDP_DISABLE_INT_DISP_OFF
@@ -362,6 +343,34 @@ palFadeIn: PROCEDURE
   NEXT C
 END
 
+' fade the palette out over 32 frames
+palFadeOut: PROCEDURE
+  VDP_REG($36) = $3F ' set gpu start address msb
+  FOR C = 15 TO 0 STEP -1
+    WAIT
+    WAIT
+    VPOKE $3EFF, C
+    VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
+  NEXT C
+
+  WAIT
+END
+
+' patterns for everything in a level. needs bank 1
+loadTiles: PROCEDURE
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1, 0, tiles1Patt0Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB2, 0, tiles1Patt1Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB3, 0, tiles1Patt2Pletter
+
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, tiles2Patt0Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 96 * 8, 0, tiles2Patt1Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 96 * 8, 0, tiles2Patt2Pletter
+
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
+END
+
 ' load PATT, one of Murphy's patterns
 showMurphy: PROCEDURE
   DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32)
@@ -377,6 +386,7 @@ include "menu-plain.bas"
 #else
 include "save.bas"
 include "menu.bas"
+include "help.bas"
 #endif
 include "levels.bas"
 include "sound.bas"
@@ -412,10 +422,12 @@ BANK MENU_BANK
 #endif
 #if NOT PLAIN_MENU
 include "gen/pletter/menu.pletter.bas"
+include "gen/pletter/help.pletter.bas"
 
 ' 32 characters each. 96 is a copyright sign
 menuText:
   DATA BYTE "                   DONE         "
+  DATA BYTE "        PRESS 1 FOR HELP        "
   DATA BYTE "        ", 96, " 2026 VISREALM         "
   DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
 #endif

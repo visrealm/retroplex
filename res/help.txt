@@ -1,0 +1,24 @@
+================================
+#          HOW TO PLAY
+================================
+ {4}COLLECT ALL  {7}THEN LEAVE
+    YOU NEED        THIS WAY
+
+ {2}EAT IT TO    {1}PUSH IT.
+    GET THROUGH     IT CAN FALL
+
+ {20}TAKE IT AND  {8}EXPLODES IF
+    PLANT A BOMB    IT FALLS
+
+ {18}BLOW IT UP   {19}SETS OFF
+    REMOTELY        THOSE DISKS
+
+ {17}DON'T TOUCH  {24}DEADLY, HAS
+                    INFOTRONS
+
+#FIRE+MOVE  @EAT WITHOUT MOVING
+#HOLD FIRE  @PLANT A RED DISK
+#           @GIVE UP THE LEVEL
+================================
+     PRESS FIRE TO GO BACK
+================================
