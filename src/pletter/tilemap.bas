@@ -96,4 +96,4 @@ advancedTileMap:
   DATA BYTE $DA, $D8, $DB, $D9, $40, $40, $40, $40 ' 50 - Snik Snak - UR
   DATA BYTE $CA, $C8, $CB, $C9, $44, $44, $44, $44 ' 52 - Zonk - HL
   DATA BYTE $BA, $B8, $BB, $B9, $40, $40, $40, $40 ' 55 - Murphy (right)
-  DATA BYTE $74, $76, $75, $77, $04, $04, $04, $04 ' 63 - Terminal, used
+  DATA BYTE $68, $6A, $69, $77, $04, $04, $04, $04 ' 63 - Terminal, used (the CPU makes these. see terminalNext)

@@ -283,7 +283,12 @@ main: PROCEDURE
 
     GOSUB sfxUpdate
 
-    IF VPEEK(#VDP_TERMINAL_USED) THEN terminalRate = TERMINAL_FAST
+    IF terminalRate <> TERMINAL_FAST THEN
+      IF VPEEK(#VDP_TERMINAL_USED) THEN
+        terminalRate = TERMINAL_FAST
+        GOSUB terminalNext
+      END IF
+    END IF
     GOSUB animateTiles
 
     ' Update murphy
@@ -380,13 +385,26 @@ animateTiles: PROCEDURE
   END IF
 
   ' Update terminals
-  IF ((FRAME_CNT + 4) AND terminalRate) = 0 THEN
-    terminalFrame = terminalFrame + 1
-    IF terminalFrame > 6 THEN terminalFrame = 0
-    PATT = terminalFrame
-    DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(PATT * 32)
-    DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(PATT * 32)
-    DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(PATT * 32)
+  IF ((FRAME_CNT + 4) AND terminalRate) = 0 THEN GOSUB terminalNext
+END
+
+' scroll the terminals' screens
+terminalNext: PROCEDURE
+  terminalFrame = terminalFrame + 32
+  IF terminalFrame = 7 * 32 THEN terminalFrame = 0
+  DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(terminalFrame)
+  DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(terminalFrame)
+  DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(terminalFrame)
+
+  ' the used ones have red text. The same, but with colour 7 changed to 5. All except the
+  ' bottom right, which has none. The menu has these patterns, so not until they're needed
+  IF terminalRate = TERMINAL_FAST THEN
+    DEFINE VRAM #VDP_PATT_TAB1 + 104 * 8, 8 * 3, VARPTR terminalPatt0(terminalFrame)
+    DEFINE VRAM #VDP_PATT_TAB3 + 104 * 8, 8 * 3, VARPTR terminalPatt2(terminalFrame)
+    FOR C = 0 TO 8 * 3 - 1
+      I = terminalFrame + C
+      VPOKE #VDP_PATT_TAB2 + 104 * 8 + C, terminalPatt1(I) AND NOT terminalPatt2(I)
+    NEXT C
   END IF
 END
 
