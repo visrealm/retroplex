@@ -259,8 +259,6 @@ main: PROCEDURE
 
     GOSUB updateNavInput
 
-    IF NAV(NAV_CANCEL) THEN EXIT WHILE
-
     VPOKE #VDP_USER_INPUT, g_nav
 
     GOSUB sfxUpdate

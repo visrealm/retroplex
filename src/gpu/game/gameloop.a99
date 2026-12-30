@@ -63,6 +63,14 @@ GameFrame:
 
 !murphyAlive:
     CALL    @HandleInput
+
+    ; Giving up? Blow him up
+    MOVB    @USER_INPUT, R0
+    ANDI    R0, INPUT_CANCEL << 8
+    JEQ     +!skipInput
+    SETO    @SHOULD_KILL_MURPHY
+    MOV     @MURPHY_CELL, R0
+    CALL    @DetonateBigExplosion
 !skipInput:
 
     ; Update scroll position (must sync with sprite updates)
