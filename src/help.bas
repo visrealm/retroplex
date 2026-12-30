@@ -19,34 +19,48 @@ CONST #HELP_BUG_POS             = XY(1, 7)
 CONST #HELP_SNIK_POS            = XY(1, 11)
 
 CONST HELP_LAST_PAGE            = 2
+
+#if COLECOVISION
+  CONST HELP_KEY                = "*"
+#else
+  CONST HELP_KEY                = "Q"
+#endif
+
 DIM helpPage
 DIM helpHeld
 
 ' where the pages wait. names and attributes, as they are at $1800
-#helpPages:
+#helpPageAddr:
   DATA $EC00, $F400, $A900
 
-' unpack the pages, once
+' unpack the pages, once. They're all together, but only the first has the rows at the top and
+' bottom which are the same on each. So start with that, then change the 18 rows in the middle
+CONST #HELP_UNPACKED            = $2000
+
 helpLoad: PROCEDURE
   BANKSEL(MENU_BANK)
-  DEFINE VRAM PLETTER $1800, 0, helpNames0Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs0Pletter
-  DMA_INIT($1800, #helpPages(0), 128, 14)
-  GOSUB gpuWait
-  DEFINE VRAM PLETTER $1800, 0, helpNames1Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs1Pletter
-  DMA_INIT($1800, #helpPages(1), 128, 14)
-  GOSUB gpuWait
-  DEFINE VRAM PLETTER $1800, 0, helpNames2Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs2Pletter
-#if COLECOVISION
-  PRINT AT #HELP_KEY_POS, "*"
-#else
-  PRINT AT #HELP_KEY_POS, "Q"
-#endif
-  DMA_INIT($1800, #helpPages(2), 128, 14)
-  GOSUB gpuWait
+  DEFINE VRAM PLETTER #HELP_UNPACKED, 0, helpPagesPletter
   BANKSEL(1)
+
+  DMA_INIT(#HELP_UNPACKED, $1800, 128, 6)
+  GOSUB gpuWait
+  DMA_INIT(#HELP_UNPACKED + 768, #MENU_ATTR, 128, 6)
+  GOSUB gpuWait
+
+  #SRCADDR = #HELP_UNPACKED + 768 * 2
+  FOR I = 0 TO HELP_LAST_PAGE
+    IF I THEN
+      DMA_INIT(#SRCADDR, $1800 + XY(0, 3), 64, 9)
+      GOSUB gpuWait
+      DMA_INIT(#SRCADDR + 576, #MENU_ATTR + XY(0, 3), 64, 9)
+      GOSUB gpuWait
+      #SRCADDR = #SRCADDR + 576 * 2
+      VPOKE $1800 + XY(20, 1), "1" + I
+    END IF
+    IF I = HELP_LAST_PAGE THEN VPOKE $1800 + #HELP_KEY_POS, HELP_KEY
+    DMA_INIT($1800, #helpPageAddr(I), 128, 14)
+    GOSUB gpuWait
+  NEXT I
 END
 
 helpScreen: PROCEDURE
@@ -66,7 +80,7 @@ helpScreen: PROCEDURE
   GOSUB gpuWait
   DMA_INIT(#TILE_CACHE + $1300, $1300, 128, 10)
   GOSUB gpuWait
-  DMA_INIT(#helpPages(0), $1800, 128, 14)
+  DMA_INIT(#helpPageAddr(0), $1800, 128, 14)
   GOSUB gpuWait
 
   VPOKE #VDP_SPRITE_ATTR, $D0
@@ -93,7 +107,7 @@ helpScreen: PROCEDURE
       ELSE
         helpPage = helpPage - 1
       END IF
-      DMA_INIT(#helpPages(helpPage), $1800, 128, 14)
+      DMA_INIT(#helpPageAddr(helpPage), $1800, 128, 14)
     END IF
     helpHeld = g_nav
   WEND
