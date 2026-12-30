@@ -77,8 +77,14 @@ MURPHY_FRONT        EQU 1
 MURPHY_SIDE         EQU 2
 MURPHY_PUSHING      EQU 6
 MURPHY_WORRIED      EQU 9
+MURPHY_YAWN         EQU 10              ; 12 of them, 8 frames each
+MURPHY_BORED        EQU 21              ; The last of those
+MURPHY_SLEEP        EQU 22              ; 3 of them, 64 frames each. He stays on the last one
 MURPHY_RUN:
     BYTE    2, 4, 5, 3                  ; 4 frames each
+MURPHY_YAWN_TIMES:                      ; Frames he's been idle for
+    DATA    2000, 4000, 6400
+MURPHY_YAWN_TIMES_END:
 
 ; Directions each port lets Murphy through, for tiles TYPE_RAM_CHIP to
 ; TYPE_PORT_4WAY. Shifting left by R7 in UpdateMurphy (4 = left, 3 = right,
@@ -697,8 +703,53 @@ DrawMurphy:
     MOV     @MURPHY_IDLE_TIME, R0
     CI      R0, MURPHY_IDLE_FRAMES
     JL      +!gotFrame
-    DEC     @MURPHY_IDLE_TIME           ; Don't let it wrap
+
+    ; Yawning?
     LI      R5, MURPHY_FRONT << 8
+    LI      R3, MURPHY_YAWN_TIMES
+!yawnLoop:
+    MOV     R0, R1
+    S       *R3+, R1
+    CI      R1, 12 * 8
+    JL      +!yawn
+    MOV     R1, R1
+    JLT     +!notBored
+    LI      R5, MURPHY_BORED << 8       ; He's not happy after the first one
+!notBored:
+    CI      R3, MURPHY_YAWN_TIMES_END
+    JNE     -!yawnLoop
+
+    ; He falls asleep if there's something beside him to lean on, otherwise he
+    ; starts all over again
+    AI      R0, -MURPHY_SLEEP_FRAMES
+    JLT     +!gotFrame
+    CI      R0, 2 * 64
+    JHE     +!asleep
+    SETO    R1
+    MOV     @LW_LEFT(R12), R3
+    JNE     +!lean
+    CLR     R1
+    MOV     @LW_RIGHT(R12), R3
+    JNE     +!lean
+    LI      R0, MURPHY_IDLE_FRAMES
+    MOV     R0, @MURPHY_IDLE_TIME
+    JMP     +!gotFrame
+!asleep:
+    DEC     @MURPHY_IDLE_TIME           ; Until something wakes him
+    JMP     +!sleep
+!lean:
+    MOVB    R1, @FACING_LEFT
+!sleep:
+    SRL     R0, 6
+    AI      R0, MURPHY_SLEEP
+    JMP     +!idleFrame
+!yawn:
+    SRL     R1, 3
+    MOV     R1, R0
+    AI      R0, MURPHY_YAWN
+!idleFrame:
+    SWPB    R0
+    MOVB    R0, R5
     JMP     +!gotFrame
 !busy:
     CLR     @MURPHY_IDLE_TIME

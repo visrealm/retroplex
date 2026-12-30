@@ -224,6 +224,7 @@ SHAKE_MASK          EQU 1               ; Pixels to shake by when Murphy blows u
 PLANT_FUSE_FRAMES   EQU 65              ; Frames before a planted disk detonates
 EXIT_FRAMES         EQU 48              ; Frames the level keeps running after Murphy uses the exit
 MURPHY_IDLE_FRAMES  EQU 16              ; Frames before an idle Murphy turns to face us
+MURPHY_SLEEP_FRAMES EQU 6488            ; ...and before he nods off. He yawns before that (see MURPHY_YAWN_TIMES)
 SHRINK_FRAMES       EQU 32              ; ...the last of which he spends shrinking away
 
 ; =============================================================================
