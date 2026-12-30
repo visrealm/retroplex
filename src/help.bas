@@ -126,16 +126,14 @@ helpSnikFrames:
   DATA BYTE $D2, $D0, $D3, $D1, $40, $40
   DATA BYTE $DA, $D8, $DB, $D9, $40, $40
 
+' interrupts stay on, so that the music carries on while we load
 menuClose: PROCEDURE
   GOSUB palFadeOut
-  GOSUB soundPause
-  VDP_DISABLE_INT_DISP_OFF
+  VDP_ENABLE_INT_DISP_OFF
   GOSUB gpuWait
 END
 
-' carry on with the music from where it was
 menuOpen: PROCEDURE
   VDP_ENABLE_INT
-  PLAY FULL
   GOSUB palFadeIn
 END
