@@ -67,7 +67,8 @@ levelSelect: PROCEDURE
     END IF
 
     IF NAV(NAV_OK) THEN
-      EXIT WHILE
+      GOSUB confirmFire
+      IF NAV(NAV_OK) THEN EXIT WHILE
     END IF
 
     GOSUB menuUpdate
@@ -85,7 +86,10 @@ levelSelect: PROCEDURE
     END IF
 
     ' g_nav still holds whatever broke the loop above, so the press survives.
-    IF NAV(NAV_OK) THEN EXIT WHILE
+    IF NAV(NAV_OK) THEN
+      GOSUB confirmFire
+      IF NAV(NAV_OK) THEN EXIT WHILE
+    END IF
   WEND
 
   LEVEL = PAGE * MENU_ROWS + SCR_IDX + 1

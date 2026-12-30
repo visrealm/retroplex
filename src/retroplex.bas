@@ -429,7 +429,9 @@ menuText:
   DATA BYTE "        ", 96, " 2026 VISREALM         "
   DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
 #if COLECOVISION
-  DATA BYTE "        PRESS * FOR HELP        "
+  DATA BYTE " * OR HOLD BOTH FIRES FOR HELP  "
+#elif SG1000
+  DATA BYTE " H OR HOLD BOTH FIRES FOR HELP  "
 #else
   DATA BYTE "        PRESS H FOR HELP        "
 #endif

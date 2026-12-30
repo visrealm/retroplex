@@ -16,6 +16,7 @@
   CONST MUSIC_BANK                = 8
   CONST MENU_BANK                 = 9
 #elif COLECOVISION
+  CONST TWO_BUTTONS               = 1 ' always. see input.bas
   CONST BANK_SIZE                 = 16
   CONST MUSIC_BANK                = 5
   CONST MENU_BANK                 = 5
@@ -24,6 +25,7 @@
   CONST MUSIC_BANK                = 5
   CONST MENU_BANK                 = 5
 #elif SG1000
+  CONST TWO_BUTTONS               = 1
   CONST BANK_SIZE                 = 16
   CONST MUSIC_BANK                = 5
   CONST MENU_BANK                 = 5

@@ -18,6 +18,12 @@ CONST NAV_RIGHT                 = 8
 CONST NAV_OK                    = 16
 CONST NAV_CANCEL                = 32
 CONST NAV_HELP                  = 64
+CONST NAV_BOTH                  = 128 ' both buttons, until they're both released
+
+' Where there are always two buttons, holding both is quit and help too. An SG-1000 might not
+' have a keyboard. They rarely go down together, so the menu waits a little before it starts
+CONST BOTH_HOLD_FRAMES          = 30
+CONST BOTH_WAIT_FRAMES          = 6
 
 ' Directions and fire are the same everywhere. Quit and help are <Q> and <H>, or both <*>
 ' on a Coleco pad. CVBasic only gives us letters on the TI, so on the others we either look
@@ -92,7 +98,23 @@ updateNavInput: PROCEDURE
   IF CONT.LEFT OR(CONT1.KEY = "S") OR(CONT1.KEY = ",") THEN g_nav = g_nav OR NAV_LEFT
 
   ' <LBUTTON> or <SPACE> OR <ENTER>
+#if TWO_BUTTONS
+  buttons = 0
+  IF CONT.BUTTON THEN buttons = 1
+  IF CONT.BUTTON2 THEN buttons = buttons + 1
+  IF buttons = 0 THEN bothFrames = 0
+  IF buttons = 2 AND bothFrames < BOTH_HOLD_FRAMES THEN bothFrames = bothFrames + 1
+
+  IF bothFrames THEN
+    g_nav = g_nav OR NAV_BOTH
+    IF bothFrames = BOTH_HOLD_FRAMES THEN g_nav = g_nav OR NAV_CANCEL OR NAV_HELP
+  ELSE
+    IF buttons THEN g_nav = g_nav OR NAV_OK
+  END IF
+  IF(CONT1.KEY = " ") OR(CONT1.KEY = 11) THEN g_nav = g_nav OR NAV_OK
+#else
   IF CONT.BUTTON OR CONT.BUTTON2 OR(CONT1.KEY = " ") OR(CONT1.KEY = 11) THEN g_nav = g_nav OR NAV_OK
+#endif
 
   ' quit and help
 #if COLECOVISION
@@ -121,6 +143,18 @@ readKeyRow: PROCEDURE
   ASM EI
 END
 #endif
+
+' fire has been pressed on the menu. is the other button on its way?
+confirmFire: PROCEDURE
+#if TWO_BUTTONS
+  FOR I = 1 TO BOTH_WAIT_FRAMES
+    WAIT
+    GOSUB updateNavInput
+    IF NAV(NAV_BOTH) THEN RETURN
+  NEXT I
+  g_nav = NAV_OK ' even if it was only a tap
+#endif
+END
 
 ' so that whatever was pressed on the last screen does nothing on this one
 waitForRelease: PROCEDURE
