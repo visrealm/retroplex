@@ -16,7 +16,6 @@ DIM #DMA_SRC ' Source VRAM address
 DIM #DMA_DST ' Destination VRAM address
 DIM DMA_WIDTH ' Width (bytes per row)
 DIM DMA_HEIGHT ' Height (number of rows)
-DIM DMA_STRIDE ' From one row to the next, in both places
 
 ' Internal parameter buffer
 DIM dmaParams(8)
@@ -25,7 +24,7 @@ DIM dmaParams(8)
 DIM dmaGpuLoaded
 
 ' Initialize DMA and trigger transfer (non-blocking)
-DEF FN DMA_INIT(#S, #D, W, H) = #DMA_SRC = #S : #DMA_DST = #D : DMA_WIDTH = W : DMA_HEIGHT = H : DMA_STRIDE = W : GOSUB dmaCopy
+DEF FN DMA_INIT(#S, #D, W, H) = #DMA_SRC = #S : #DMA_DST = #D : DMA_WIDTH = W : DMA_HEIGHT = H : GOSUB dmaCopy
 
 ' Wait for DMA completion
 DEF FN DMA_WAIT = GOSUB gpuWait
@@ -45,7 +44,7 @@ dmaCopy: PROCEDURE
   dmaParams(3) = #DMA_DST
   dmaParams(4) = DMA_WIDTH
   dmaParams(5) = DMA_HEIGHT
-  dmaParams(6) = DMA_STRIDE
+  dmaParams(6) = DMA_WIDTH ' stride = width
   dmaParams(7) = 0 ' params: normal copy
 
   ' Write parameters to VRAM

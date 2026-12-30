@@ -19,15 +19,13 @@ It uses the game's tiles and palettes. In the layout:
   #    the text after this is a heading
   @    the text after this isn't
 
-There are two pages of 24 rows. The first is the whole screen. The second is only a source of
-things to copy to it: what everything is called, in the same places as the descriptions, then
-the frames of the snik snak (see help.bas).
+There are three pages of 24 rows.
 """
 
 import argparse
 import re
 
-WIDTH, HEIGHT, PAGES = 32, 24, 2
+WIDTH, HEIGHT, PAGES = 32, 24, 3
 BASE = 2
 # palettes whose last colour is good for text on their first one, which is black
 TEXT, HEADING = 3 << 1, 2 << 1

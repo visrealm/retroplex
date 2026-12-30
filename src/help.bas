@@ -13,20 +13,16 @@
 ' The help screen. Opens from the level selector and comes back to it. The layout is in
 ' res/help.txt
 
-CONST #HELP_KEY_POS             = XY(0, 20) ' which key gives up depends on the keyboard
+' all on the last page
+CONST #HELP_KEY_POS             = XY(22, 19) ' which key gives up depends on the keyboard
+CONST #HELP_BUG_POS             = XY(1, 7)
+CONST #HELP_SNIK_POS            = XY(1, 11)
 
-' both pages are kept up here, names then attributes just like on the screen, for the GPU to copy from
-CONST #HELP_PAGES               = $C000
-CONST #HELP_PAGE_SIZE           = $0800
-CONST #HELP_ATTR                = #MENU_ATTR - $1800
+CONST HELP_LAST_PAGE            = 2
+CONST #HELP_PAGES               = $C000 ' they wait up here. 2K each, names and attributes
 
-CONST #HELP_SNIK_FRAMES         = #HELP_PAGE_SIZE + XY(0, 17) ' in the second page
-
-DIM helpStep ' 8 frames each
-DIM #helpFrom, #helpTo ' offsets into the pages, and the screen
-
-' copy a rectangle to the screen from the pages
-DEF FN HELP_COPY(#F, #T, W, H) = #helpFrom = #F : #helpTo = #T : DMA_WIDTH = W : DMA_HEIGHT = H : GOSUB helpCopy
+DIM helpPage
+DIM helpHeld
 
 helpScreen: PROCEDURE
   GOSUB menuClose
@@ -40,15 +36,8 @@ helpScreen: PROCEDURE
   DEFINE VRAM PLETTER $2F80, 0, palettePletter
 
   BANKSEL(MENU_BANK)
-  DEFINE VRAM PLETTER $1800, 0, helpNames1Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs1Pletter
-  DMA_INIT($1800, #HELP_PAGES + #HELP_PAGE_SIZE, 128, 14)
-  GOSUB gpuWait
-  DEFINE VRAM PLETTER $1800, 0, helpNames0Pletter
-  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs0Pletter
-  DMA_INIT($1800, #HELP_PAGES, 128, 14)
-  GOSUB gpuWait
-  BANKSEL(1)
+  DEFINE VRAM PLETTER $1800, 0, helpNames2Pletter
+  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs2Pletter
 
 #if TI994A
   PRINT AT #HELP_KEY_POS, "/"
@@ -60,18 +49,45 @@ helpScreen: PROCEDURE
   PRINT AT #HELP_KEY_POS, "DEL"
 #endif
 
+  DMA_INIT($1800, #HELP_PAGES + $1000, 128, 14)
+  GOSUB gpuWait
+  DEFINE VRAM PLETTER $1800, 0, helpNames1Pletter
+  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs1Pletter
+  DMA_INIT($1800, #HELP_PAGES + $0800, 128, 14)
+  GOSUB gpuWait
+  DEFINE VRAM PLETTER $1800, 0, helpNames0Pletter
+  DEFINE VRAM PLETTER #MENU_ATTR, 0, helpAttrs0Pletter
+  DMA_INIT($1800, #HELP_PAGES, 128, 14)
+  GOSUB gpuWait
+  BANKSEL(1)
+
   VPOKE #VDP_SPRITE_ATTR, $D0
   GOSUB palFadeLoad
   GOSUB menuOpen
 
-  helpStep = 0
-  FRAME_CNT = 0
-  DO
+  helpPage = 0
+  helpHeld = g_nav
+  WHILE TRUE
     WAIT
     GOSUB animateTiles
-    IF (FRAME_CNT AND 7) = 2 THEN GOSUB helpAnimate ' not when the electrons are
+    IF helpPage = HELP_LAST_PAGE AND (FRAME_CNT AND 7) = 2 THEN GOSUB helpAnimate ' not when the electron is
+
     GOSUB updateNavInput
-  LOOP UNTIL g_nav
+    IF helpHeld = NAV_NONE AND g_nav <> NAV_NONE THEN
+      IF NAV(NAV_OK OR NAV_CANCEL) THEN EXIT WHILE
+
+      IF NAV(NAV_RIGHT OR NAV_DOWN) THEN
+        helpPage = helpPage + 1
+        IF helpPage > HELP_LAST_PAGE THEN helpPage = 0
+      ELSEIF helpPage = 0 THEN
+        helpPage = HELP_LAST_PAGE
+      ELSE
+        helpPage = helpPage - 1
+      END IF
+      DMA_INIT(#HELP_PAGES + helpPage * 2048, $1800, 128, 14)
+    END IF
+    helpHeld = g_nav
+  WEND
 
   GOSUB menuClose
   GOSUB menuInit
@@ -85,28 +101,39 @@ helpScreen: PROCEDURE
   WEND
 END
 
+' the snik snak spins and the bug sparks. The rest are animated by their patterns
 helpAnimate: PROCEDURE
-  helpStep = helpStep + 1
+  I = FRAME_CNT / 8
 
-  ' take turns between what they do and what they're called
-  IF (helpStep AND 31) = 0 THEN
-    #helpFrom = XY(4, 3)
-    IF helpStep AND 32 THEN #helpFrom = #helpFrom + #HELP_PAGE_SIZE
-    HELP_COPY(#helpFrom, XY(4, 3), 28, 14)
-  END IF
+  C = (I AND 7) * 6
+  DEFINE VRAM $1800 + #HELP_SNIK_POS, 2, VARPTR helpSnikFrames(C)
+  DEFINE VRAM $1800 + #HELP_SNIK_POS + 32, 2, VARPTR helpSnikFrames(C + 2)
+  DEFINE VRAM #MENU_ATTR + #HELP_SNIK_POS, 2, VARPTR helpSnikFrames(C + 4)
+  DEFINE VRAM #MENU_ATTR + #HELP_SNIK_POS + 32, 2, VARPTR helpSnikFrames(C + 4)
 
-  HELP_COPY(#HELP_SNIK_FRAMES + (helpStep AND 7) * 3, XY(1, 15), 2, 2)
+  ' it's quiet for as long as it sparks
+  IF I > 13 THEN I = 13
+  C = helpBugFrames(I)
+  VPOKE $1800 + #HELP_BUG_POS, C
+  VPOKE $1800 + #HELP_BUG_POS + 1, C + 2
+  VPOKE $1800 + #HELP_BUG_POS + 32, C + 1
+  VPOKE $1800 + #HELP_BUG_POS + 33, C + 3
 END
 
-helpCopy: PROCEDURE
-  DMA_STRIDE = 32
-  #DMA_SRC = #helpFrom + #HELP_PAGES
-  #DMA_DST = #helpTo + $1800
-  GOSUB dmaCopy
-  #DMA_SRC = #DMA_SRC + #HELP_ATTR
-  #DMA_DST = #DMA_DST + #HELP_ATTR
-  GOSUB dmaCopy
-END
+' the same as BUG_ANIM in bug.a99, which ends with plain base
+helpBugFrames:
+  DATA BYTE 172, 164, 168, 176, 180, 176, 168, 176, 180, 176, 168, 164, 172, 8
+
+' tiles 43 to 50 in tilemap.bas: two names, the two below, then attributes for either row
+helpSnikFrames:
+  DATA BYTE $D4, $D6, $D5, $D7, $00, $00
+  DATA BYTE $D8, $DA, $D9, $DB, $00, $00
+  DATA BYTE $D0, $D2, $D1, $D3, $00, $00
+  DATA BYTE $D9, $DB, $D8, $DA, $20, $20
+  DATA BYTE $D5, $D7, $D4, $D6, $20, $20
+  DATA BYTE $DB, $D9, $DA, $D8, $60, $60
+  DATA BYTE $D2, $D0, $D3, $D1, $40, $40
+  DATA BYTE $DA, $D8, $DB, $D9, $40, $40
 
 menuClose: PROCEDURE
   GOSUB palFadeOut
