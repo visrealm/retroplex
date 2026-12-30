@@ -72,7 +72,7 @@ tileMap:
   ' for complex tiles, this map contains the four tile indices and their attributes
   ' format:  TL, TLA,  TR, TRA,  BL, BLA,  BR, BRA
 advancedTileMap:
-  DATA BYTE $00, $00, $00, $00, $00, $00, $00, $00 '  - DYNAMIC BUFFER
+  DATA BYTE $FC, $FE, $FD, $FF, $00, $00, $00, $00 '  - DYNAMIC BUFFER (slurping)
   DATA BYTE $00, $00, $00, $00, $00, $00, $00, $00 ' 0 - Empty
   DATA BYTE $16, $14, $17, $15, $C4, $C4, $C4, $C4 ' 11 - Port - Left
   DATA BYTE $0D, $0F, $0C, $0E, $A4, $A4, $A4, $A4 ' 12 - Port - Up

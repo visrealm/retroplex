@@ -124,6 +124,16 @@ UpdateMurphy:
     CALL    @RestPushed
 !noPushed:
 
+    ; Same for clearing up after a slurp, unless there's something there already
+    MOV     @SLURP_FRAME, R0
+    JEQ     +!noSlurp
+    CLR     @SLURP_FRAME
+    MOV     @MURPHY_SOURCE_CELL, R12
+    MOV     @LEVEL_WORKING(R12), R0
+    JNE     +!noSlurp
+    CALL    @BlankMurphyTile
+!noSlurp:
+
     ; === IDLE STATE: Check for input and potentially start movement ===
     MOV     @MURPHY_CELL, R12
 
@@ -390,8 +400,20 @@ MurphyIdle:
     MOVB    @MURPHY_SOUNDS(R4), R0
     CALL    @PlaySound
 
+    CLR     @SLURP_FRAME
     MOV     R9, R9
     JEQ     +!notEating
+
+    LI      R0, SLURP_BASE              ; Base, or a sleeping bug
+    CI      R4, TYPE_INFOTRON
+    JNE     +!notInfotron
+    LI      R0, SLURP_INFOTRON
+!notInfotron:
+    CI      R4, TYPE_DISK_RED
+    JNE     +!notDisk
+    LI      R0, SLURP_DISK_RED
+!notDisk:
+    MOV     R0, @SLURP_FRAME
 
     ; Eating: stay in this cell, with the tile being eaten as the one that gets
     ; blanked now and cleared at the end
@@ -446,6 +468,7 @@ MurphyMoving:
     MOV     @MURPHY_MOVE_STATE, R4
     CALL    @DrawObject
 !noPushed:
+    CALL    @DrawSlurp
 
     ; Next frame. Movement is complete when the frame bits wrap
     A       @MURPHY_STEP, @MURPHY_MOVE_STATE
@@ -554,6 +577,38 @@ Lean:
     CLR     @PUSH_CELL                  ; Leaves the status alone
 !done:
     RT
+
+; -----------------------------------------------------------------------------
+; DrawSlurp - Draw the next frame of whatever Murphy is eating from next door
+; -----------------------------------------------------------------------------
+DrawSlurp:
+    MOV     @SLURP_FRAME, R1
+    JEQ     +!done
+    MOV     @MURPHY_SOURCE_CELL, R12
+    C       R12, @PLANT_CELL            ; A planted disk isn't going anywhere
+    JEQ     +!done
+    LI      R0, MARKER_LEAVING          ; Blown up?
+    CB      R0, @LEVEL_WORKING(R12)
+    JNE     +!done
+
+    LI      R2, SLURP_PATTERN
+!plane:
+    LI      R3, 16
+!copy:
+    MOV     *R1+, *R2+
+    DEC     R3
+    JNE     -!copy
+    AI      R2, >0800 - 32              ; Next bitplane
+    CI      R2, >1800
+    JL      -!plane
+
+    MOV     *R1+, @ADV_TILE_MAP + 4
+    MOV     *R1+, @ADV_TILE_MAP + 6
+    MOV     R1, @SLURP_FRAME
+    LI      R5, TILE_ATTR_SLURP
+    B       @RenderTempTile             ; tail call
+!done:
+    RET
 
 ; -----------------------------------------------------------------------------
 ; BlankMurphyTile - Empty the tile where Murphy is or was, unless there is a

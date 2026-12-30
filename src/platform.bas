@@ -32,7 +32,7 @@
   CONST PLAIN_MENU                = 1
   CONST MENU_ROWS                 = 24
   CONST MENU_BANK                 = 0
-  CONST LEVEL_COUNT               = 77 ' what fits below the stack at $E000. see leveldata.bas
+  CONST LEVEL_COUNT               = 75 ' what fits below the stack at $E000. see leveldata.bas
 #else
   CONST BANK_SIZE                 = 0
 #endif

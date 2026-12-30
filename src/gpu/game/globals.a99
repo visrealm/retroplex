@@ -90,6 +90,7 @@ MURPHY_STEP         BSS 2               ; Animation frames per game frame (2 = i
 RED_DISKS           BSS 2               ; Red disks Murphy is carrying
 PLANT_CELL          BSS 2               ; Where one has been planted (0 = none)
 PLANT_TIMER         BSS 2               ; Frames until it detonates
+SLURP_FRAME         BSS 2               ; Next frame of what he's eating from next door (0 = none)
 PUSH_CELL           BSS 2               ; Object Murphy is leaning on (0 = none). His own cell = planting
 PUSH_DELAY          BSS 2               ; Frames left until it moves
 PUSH_DEST           BSS 2               ; Cell the moving object is going to

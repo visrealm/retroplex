@@ -30,6 +30,14 @@ SAT_LOWER           EQU >2780           ; Lower screen sprites (scanlines 84+)
 LEVEL_MAP           EQU >2300           ; Tile mapping data (tile ID -> pattern)
 ADV_TILE_MAP        EQU >2B00           ; Advanced tile map (8 bytes per entry)
 
+; What Murphy eats from next door disappears into four spare patterns, updated
+; every frame. Each frame has 3 x 32 bytes of patterns and 4 of attributes
+SLURP_PATTERN       EQU 252 * 8
+SLURP_FRAMES        EQU >A000           ; Source, 7 frames each:
+SLURP_BASE          EQU SLURP_FRAMES
+SLURP_INFOTRON      EQU SLURP_FRAMES + 700
+SLURP_DISK_RED      EQU SLURP_FRAMES + 1400
+
 ; Graphics data
 BITMAP_ADDR         EQU >1800           ; Bottom panel bitmap
 BMP_FONT_ADDR       EQU >1E00           ; Bitmap font patterns
@@ -173,6 +181,7 @@ TYPE_ELECTRON       EQU >18
 TYPE_BUG            EQU >19
 TYPE_EXPLOSION      EQU >1F
 
+TILE_ATTR_SLURP     EQU >8000           ; Advanced tile 0 is ours to change
 TILE_ATTR_BLANK     EQU >8100
 TILE_ATTR_DISK_RED  EQU >8704
 

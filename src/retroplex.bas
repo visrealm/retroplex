@@ -28,6 +28,7 @@ CONST #BITMAP_FONT_ADDR         = $1E00
 CONST #TILE_MAPPING_ADDR        = $2300
 CONST #TILE_MAP_ADV_ADDR        = $2B00
 CONST #LEVEL_STAGING_ADDR       = $1800 ' Temporary staging for 1-byte level data
+CONST #SLURP_ADDR               = $A000 ' Frames of things being slurped
 CONST #LEVEL_WORKING_ADDR       = $9000 ' GPU expands to 2-byte tiles here
 
 CONST #BMP_X                    = $2F06
@@ -127,6 +128,8 @@ main: PROCEDURE
   ' tile mapping data
   DEFINE VRAM PLETTER #TILE_MAPPING_ADDR, 0, tileMapPletter
   DEFINE VRAM PLETTER #TILE_MAP_ADV_ADDR, 0, advancedTileMapPletter
+  DEFINE VRAM PLETTER #GPU_STAGING_ADDR, 0, slurpPletter
+  DMA_INIT(#GPU_STAGING_ADDR, #SLURP_ADDR, 100, 21) ' 21 frames
 
   ' Load the game GPU code up into high VRAM
   BANKSEL(MENU_BANK)
@@ -405,6 +408,7 @@ include "gen/pletter/sprites.pletter.bas"
 include "gen/pletter/panel.pletter.bas"
 include "gen/pletter/bmpfont.pletter.bas"
 include "gen/pletter/tilemap.pletter.bas"
+include "gen/pletter/slurp.pletter.bas"
 
 #if BANK_SIZE
 BANK MUSIC_BANK
