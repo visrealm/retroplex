@@ -286,17 +286,8 @@ main: PROCEDURE
   GOSUB gpuWait
   IF saveChanged THEN GOSUB saveStore
 
-  ' put back white text on black for the level selector. We left the palette all black,
-  ' and only the first 16 colours matter here
-  FILL_BUFFER($ff)
-  DEFINE VRAM $2F80, 32, VARPTR rowBuffer(0)
-  VPOKE $2F80, 0
-  VPOKE $2F81, 0
-  VPOKE $3EFF, 16
-  VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
-  GOSUB gpuWait
-
-  VDP($32) = $80  ' Reset VDP registers. Not $c0, which reloads the palette too
+  ' Reset VDP registers. Not $c0, which reloads the palette too. We left that all black
+  VDP($32) = $80
   VDP_DISABLE_INT_DISP_OFF
 
   GOTO main
