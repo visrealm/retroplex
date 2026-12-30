@@ -70,11 +70,18 @@ levelSelect: PROCEDURE
     PRINT AT XY(0, SCR_IDX), ">"
     PRINT AT XY(31, SCR_IDX), "<"
 
+    ' The debounce is for the direction keys, which repeat while held. Enter is a
+    ' single-frame pulse, so testing it only at the top of the loop drops it on
+    ' whichever of these frames it lands in.
     FOR I = 0 TO 4
       WAIT
       GOSUB updateNavInput
+      IF NAV(NAV_OK) THEN EXIT FOR
       IF g_nav = NAV_NONE THEN EXIT FOR
     NEXT I
+
+    ' g_nav still holds whatever broke the loop above, so the press survives.
+    IF NAV(NAV_OK) THEN EXIT WHILE
   WEND
 
   LEVEL =(PAGE * 24) + SCR_IDX + 1
