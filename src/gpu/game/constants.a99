@@ -130,6 +130,7 @@ MURPHY_TILE_INDEX   EQU >2F12           ; Murphy pattern to show, from murphy.ba
 MURPHY_MOVE_STATE   EQU >2F14           ; Movement state: direction*8 + frame (0 = idle)
 LEVEL_COMPLETE      EQU >2F16           ; Non-zero once Murphy has used the exit (CPU reads after GPU halts)
 SOUND_EFFECT        EQU >2F18           ; Sound effect to play, SFX_xxx (CPU clears it)
+LEVEL_SECONDS       EQU >2F1A           ; How long the level has taken (CPU reads after GPU halts)
 
 ; =============================================================================
 ; INPUT FLAGS

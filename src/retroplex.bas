@@ -40,6 +40,7 @@ CONST #VDP_TIME_TEXT            = $2F0C ' 8 bytes   dirty|hh|mm|ss
 CONST #VDP_USER_INPUT           = $2F10
 CONST #VDP_MURPHY_PATT          = $2F12 ' which of Murphy's patterns the GPU wants
 CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the exit
+CONST #VDP_LEVEL_SECONDS        = $2F1A ' 2 bytes. how long the level has taken
 CONST #VDP_SFX                  = $2F18 ' set by the GPU to play a sound effect
 
 CONST #GPU_START_ADDR           = $B400
@@ -56,6 +57,8 @@ include "vdp-dma.bas"
 include "input.bas"
 
 ON FRAME GOSUB sfxFrame
+
+DIM saveChanged ' there is a new best time to save
 
 main: PROCEDURE
   vdpR1Flags = $02
@@ -136,6 +139,7 @@ main: PROCEDURE
   DEFINE VRAM PLETTER #TILE_MAP_ADV_ADDR, 0, advancedTileMapPletter
 
   ' Load the game GPU code up into high VRAM
+  BANKSEL(MENU_BANK)
   gpuChunks = #gpuRetroplexBinChunkCount(0)
   #DESTADDR = #GPU_START_ADDR
   FOR I = 1 TO gpuChunks
@@ -227,23 +231,12 @@ main: PROCEDURE
 
   ' load the palette, but then fade it out using the gpu
   DEFINE VRAM PLETTER $2F80, 0, palettePletter ' copy source palette to VRAM
-  BANKSEL(0)
-  VPOKE $3EFE, 0
-  VPOKE $3EFF, 0
-  DEFINE VRAM $3F00, VARPTR gpuPalFadeEnd(0) - VARPTR gpuPalFade(0), gpuPalFade
-  VDP_REG($36) = $3F ' set gpu start address msb
-  VDP_REG($37) = $00 ' set gpu start address lsb (triggers)  
+  GOSUB palFadeLoad
 
   VDP_ENABLE_INT
   GOSUB soundLevel
 
-  ' fade the palette in over 32 frames
-  FOR C = 0 TO 16
-    WAIT
-    WAIT
-    VPOKE $3EFF, C
-    VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
-  NEXT C
+  GOSUB palFadeIn
 
   WAIT
   VDP_REG($36) = #GPU_UPDATE_SCROLL / 256 ' set gpu start address msb
@@ -306,15 +299,13 @@ main: PROCEDURE
     PATT = VPEEK(#VDP_MURPHY_PATT)
     IF PATT <> MURPHY_PATT THEN
       MURPHY_PATT = PATT
-      DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 184 * 8, 8 * 4, VARPTR murphyPatt1(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32)
+      GOSUB showMurphy
     END IF
 
   WEND
  
-  ' level finished? move the level selector on to the next one
-  IF VPEEK(#VDP_LEVEL_COMPLETE) THEN GOSUB selectNextLevel
+  ' level finished? remember the time and move the level selector on to the next one
+  IF VPEEK(#VDP_LEVEL_COMPLETE) THEN GOSUB levelFinished
 
   ' fade the palette out over 32 frames
   VDP_REG($36) = $3F ' set gpu start address msb
@@ -329,6 +320,11 @@ main: PROCEDURE
 
   GOSUB soundPause
   VDP_DISABLE_INT_DISP_OFF
+
+#if NOT PLAIN_MENU
+  GOSUB gpuWait
+  IF saveChanged THEN GOSUB saveStore
+#endif
 
   ' put back white text on black for the level selector. We left the palette all black,
   ' and only the first 16 colours matter here
@@ -347,13 +343,44 @@ main: PROCEDURE
 
 END
 
+' the palette at $2F80 is copied by the gpu, scaled by $3EFF. starts off black
+palFadeLoad: PROCEDURE
+  VPOKE $3EFE, 0
+  VPOKE $3EFF, 0
+  DEFINE VRAM $3F00, VARPTR gpuPalFadeEnd(0) - VARPTR gpuPalFade(0), gpuPalFade
+  VDP_REG($36) = $3F ' set gpu start address msb
+  VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
+END
+
+' fade the palette in over 32 frames
+palFadeIn: PROCEDURE
+  FOR C = 0 TO 16
+    WAIT
+    WAIT
+    VPOKE $3EFF, C
+    VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
+  NEXT C
+END
+
+' load PATT, one of Murphy's patterns
+showMurphy: PROCEDURE
+  DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32)
+  DEFINE VRAM #VDP_PATT_TAB2 + 184 * 8, 8 * 4, VARPTR murphyPatt1(PATT * 32)
+  DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32)
+END
+
 include "electron.bas"
 include "terminal.bas"
 include "murphy.bas"
+#if PLAIN_MENU
+include "menu-plain.bas"
+#else
+include "save.bas"
+include "menu.bas"
+#endif
 include "levels.bas"
 include "sound.bas"
 
-include "gen/gpu/gpu-retroplex.bin.pletter.bas"
 include "gen/gpu/gpu-pal-fade.bin.bas"
 
 include "leveldata.bas"
@@ -379,3 +406,17 @@ tune:
   MUSIC -,-,-,-
   MUSIC REPEAT
 #endif
+
+#if BANK8
+BANK MENU_BANK
+#endif
+#if NOT PLAIN_MENU
+include "gen/pletter/menu.pletter.bas"
+
+' 32 characters each. 96 is a copyright sign
+menuText:
+  DATA BYTE "                   DONE         "
+  DATA BYTE "        ", 96, " 2026 VISREALM         "
+  DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
+#endif
+include "gen/gpu/gpu-retroplex.bin.pletter.bas"

@@ -31,6 +31,7 @@ InitTime:
     CLR     @TIME_SEC
     CLR     @TIME_MIN
     CLR     @TIME_HOUR
+    CLR     @LEVEL_SECONDS
     RET
 
 IncTime:
@@ -93,6 +94,7 @@ UpdateTime:
     CALL    @IncTime
     CI      R0, TIME_TICKS
     JEQ     +!done
+    INC     @LEVEL_SECONDS
 
     LI      R0, TIME_TEXT_STRUCT
     LI      R1, BMP_X

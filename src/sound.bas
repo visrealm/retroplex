@@ -10,8 +10,8 @@
 ' https://github.com/visrealm/retroplex
 '
 
-' Music uses the first two tone channels during a level. The third one and the
-' noise are for effects. The level selector has no effects, so it gets all three.
+' Music uses all of the channels. Effects borrow the third tone channel (harmony) and
+' the noise (drums) while they play.
 
 ' effect ids, in order of priority. must match SFX_xxx in constants.a99
 CONST SFX_EXIT                  = 7
@@ -35,9 +35,10 @@ DIM sfxVol
 DIM sfxTone
 
 ' -----------------------------------------------------------------------------
-' music for the level selector. carries on from wherever it is up to
+' music for the level selector. starts from the beginning
 ' -----------------------------------------------------------------------------
 soundSelector: PROCEDURE
+    GOSUB musicPlay
     PLAY FULL
   END
 
@@ -46,7 +47,7 @@ soundSelector: PROCEDURE
 ' -----------------------------------------------------------------------------
 soundLevel: PROCEDURE
     GOSUB musicPlay
-    PLAY SIMPLE
+    PLAY FULL
   END
 
 ' -----------------------------------------------------------------------------
@@ -112,7 +113,7 @@ sfxFrame: PROCEDURE
         sfxPos = sfxPos + 1
         IF sfxSteps < SFX_RETRIGGER THEN sfxSteps = sfxSteps + 1
         IF sfxTone = 0 THEN ' end
-          IF sfxId <> SFX_EXIT THEN PLAY SIMPLE
+          IF sfxId <> SFX_EXIT THEN PLAY FULL
           sfxId = 0
         END IF
       END IF
