@@ -50,6 +50,10 @@ updateNavInput: PROCEDURE
   ' <LBUTTON> or <SPACE> OR <ENTER>
   IF CONT.BUTTON OR CONT.BUTTON2 OR(CONT1.KEY = " ") OR(CONT1.KEY = 11) THEN g_nav = g_nav OR NAV_OK
 
+  ' <DEL>. 10 and 11 are a Coleco pad's * and #, which is what the NABU handler
+  ' folds Del and Enter onto - the only non-digit keys it passes through at all.
+  IF (CONT1.KEY = 10) THEN g_nav = g_nav OR NAV_CANCEL
+
 END
 
 waitForInput: PROCEDURE

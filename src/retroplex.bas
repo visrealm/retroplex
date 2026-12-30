@@ -265,6 +265,8 @@ main: PROCEDURE
 
     GOSUB updateNavInput
 
+    IF NAV(NAV_CANCEL) THEN EXIT WHILE
+
     VPOKE #VDP_USER_INPUT, g_nav
 
     FRAME_CNT = FRAME_CNT + 1
