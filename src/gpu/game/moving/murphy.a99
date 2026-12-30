@@ -380,13 +380,9 @@ UpdateMurphy:
 MurphyIdle:
     ; Blank the tile under Murphy (needed for initial level state)
     CALL    @BlankMurphyTile
-    C       R12, @PLANT_CELL            ; A planted disk hides him
-    JEQ     +!hidden
 
     CLR     R4                          ; No direction
     B       @DrawMurphy
-!hidden:
-    RET
 
 ; -----------------------------------------------------------------------------
 ; StartMove - Begin movement to target cell
@@ -612,14 +608,14 @@ DrawSlurp:
 
 ; -----------------------------------------------------------------------------
 ; BlankMurphyTile - Empty the tile where Murphy is or was, unless there is a
-; planted disk there
+; planted disk there, which goes in front of him
 ; Input:  R12 = cell
 ; -----------------------------------------------------------------------------
 BlankMurphyTile:
     LI      R5, TILE_ATTR_BLANK
     C       R12, @PLANT_CELL
     JNE     +!noDisk
-    LI      R5, TILE_ATTR_DISK_RED
+    LI      R5, TILE_ATTR_PLANTED
 !noDisk:
     B       @RenderTempTile             ; tail call
 
@@ -635,8 +631,7 @@ UpdatePlantedDisk:
     JNE     +!shown
     LI      R0, TYPE_DISK_RED << 8
     MOV     R0, @LEVEL_WORKING(R12)
-    CLR     R5
-    CALL    @RenderTempTile
+    CALL    @BlankMurphyTile
 !shown:
     DEC     @PLANT_TIMER
     JNE     +!done

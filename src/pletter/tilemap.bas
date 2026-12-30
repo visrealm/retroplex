@@ -78,7 +78,7 @@ advancedTileMap:
   DATA BYTE $0D, $0F, $0C, $0E, $A4, $A4, $A4, $A4 ' 12 - Port - Up
   DATA BYTE $16, $14, $17, $15, $C4, $C4, $C4, $C4 ' 15 - Gravity port - Left
   DATA BYTE $0D, $0F, $0C, $0E, $A4, $A4, $A4, $A4 ' 16 - Gravity port - Up
-  DATA BYTE $A0, $A1, $C1, $C3, $06, $06, $06, $06 ' 18 - Floppy - Yellow
+  DATA BYTE $A2, $A3, $C1, $C3, $86, $86, $86, $86 '  - Floppy - Red, planted (Murphy passes behind it)
   DATA BYTE $A2, $A3, $C1, $C3, $06, $06, $06, $06 ' 20 - Floppy - Red
   DATA BYTE $0D, $0F, $0D, $0F, $A4, $A4, $84, $84 ' 21 - Port - Two-way vertical
   DATA BYTE $16, $16, $17, $17, $C4, $84, $C4, $84 ' 22 - Port - Two-way horizontal
