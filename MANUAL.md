@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="manual/logo.png" alt="RetroPLEX" width="768">
+<img src="docs/manual/logo.png" alt="RetroPLEX" width="768">
 
 # INSTRUCTION BOOKLET
 
@@ -8,7 +8,9 @@
 
 *For the TI-99/4A, ColecoVision, MSX, NABU and SC-3000/SG-1000*
 
-<img src="manual/chaos.png" alt="Level 104, Chaos" width="512">
+**&#9888; PICO9918 REQUIRED &#9888;**
+
+<img src="docs/manual/chaos.png" alt="Level 104, Chaos" width="512">
 
 **PLEASE READ THIS BOOKLET BEFORE SWITCHING ON YOUR COMPUTER**<br>
 *(we know you've already switched it on)*
@@ -40,7 +42,7 @@
 
 ## THE STORY SO FAR
 
-<img src="manual/murphy.png" alt="Murphy" align="left" width="48">
+<img src="docs/manual/murphy.png" alt="Murphy" align="left" width="48">
 
 Deep inside your computer, something has gone wrong. Infotrons, the tiny particles which every
 good circuit runs on, lie scattered among the chips. Scissors roam the memory banks. Somebody has
@@ -99,11 +101,18 @@ Every level is open from the start, so begin wherever you're feeling brave.
 Levels you have finished are shown in **green**, with your best time. The ones still waiting for
 you are in **amber**. Finish a level and the next one is chosen for you.
 
-Best times are remembered by the PICO9918 itself, even when the power is off. Move it to another
-computer and they go with it!
+### Your best times are saved!
+
+Finish a level faster than ever before and your new time is saved for you, in the PICO9918 itself.
+It's still there after the power goes off. Just wait for the list of levels to come back before you
+switch off.
 
 > **NABU OWNERS:** your computer holds the whole game in memory at once, so you have the first
 > **45** levels.
+
+<div align="center">
+<img src="docs/manual/menu.png" alt="The list of levels" width="512">
+</div>
 
 ---
 
@@ -144,7 +153,7 @@ between a clever player and a flat one.
 
 The picture follows Murphy around the board. Below it is your control panel:
 
-<img src="manual/panel.png" alt="The control panel" width="768">
+<img src="docs/manual/panel.png" alt="The control panel" width="768">
 
 | | |
 |---|---|
@@ -164,22 +173,25 @@ The picture follows Murphy around the board. Below it is your control panel:
 That's all there is to it! You don't always need every infotron on the board, and there are no
 lives to run out of. If Murphy meets a sticky end, pick yourself up and try again.
 
+**THE CLOCK IS RUNNING!** Your best time for every level is saved, so there's always something left
+to beat.
+
 ---
 
 ## THINGS YOU WILL MEET
 
 | | | |
 |:---:|---|---|
-| <img src="manual/infotron.png" alt="" width="48"> | **INFOTRON** | What you came for. It falls if there's nothing under it and rolls off round things, so don't stand below |
-| <img src="manual/exit.png" alt="" width="48"> | **EXIT** | Just a wall until you have enough infotrons. Then it's the way out |
-| <img src="manual/base.png" alt="" width="48"> | **BASE** | Good for you, and holds everything up. Eat it with care! |
-| <img src="manual/zonk.png" alt="" width="48"> | **ZONK** | Round, heavy and not your friend. Falls, rolls and squashes. Push it left or right if there's room behind it |
-| <img src="manual/ram-chip.png" alt="" width="48"> | **RAM CHIP** | In your way. Zonks and infotrons roll off it. Can be blown up |
-| <img src="manual/hardware.png" alt="" width="48"> | **HARDWARE** | In your way, forever. Nothing can break it |
-| <img src="manual/port.png" alt="" width="48"> | **PORT** | A way through, but only in the direction it points, and only if the far side is empty |
+| <img src="docs/manual/infotron.png" alt="" width="48"> | **INFOTRON** | What you came for. It falls if there's nothing under it and rolls off round things, so don't stand below |
+| <img src="docs/manual/exit.png" alt="" width="48"> | **EXIT** | Just a wall until you have enough infotrons. Then it's the way out |
+| <img src="docs/manual/base.png" alt="" width="48"> | **BASE** | Good for you, and holds everything up. Eat it with care! |
+| <img src="docs/manual/zonk.png" alt="" width="48"> | **ZONK** | Round, heavy and not your friend. Falls, rolls and squashes. Push it left or right if there's room behind it |
+| <img src="docs/manual/ram-chip.png" alt="" width="48"> | **RAM CHIP** | In your way. Zonks and infotrons roll off it. Can be blown up |
+| <img src="docs/manual/hardware.png" alt="" width="48"> | **HARDWARE** | In your way, forever. Nothing can break it |
+| <img src="docs/manual/port.png" alt="" width="48"> | **PORT** | A way through, but only in the direction it points, and only if the far side is empty |
 
 <div align="center">
-<img src="manual/ports.png" alt="Level 101, On-Off!" width="512">
+<img src="docs/manual/ports.png" alt="Level 101, On-Off!" width="512">
 
 *Mind the ports! Level 101, "ON-OFF!"*
 </div>
@@ -190,12 +202,12 @@ lives to run out of. If Murphy meets a sticky end, pick yourself up and try agai
 
 | | | |
 |:---:|---|---|
-| <img src="manual/snik-snak.png" alt="" width="48"> | **SNIK SNAK** | A pair of scissors with a grudge. Touch it and it's all over. Drop something on it, or blow it up |
-| <img src="manual/electron.png" alt="" width="48"> | **ELECTRON** | Pretty, and every bit as deadly. But drop something on it and it bursts into as many as **nine infotrons**! |
-| <img src="manual/bug.png" alt="" width="48"> | **BUG** | Hides in the base and looks just like it, until it sparks. Quiet bugs are safe to eat. Sparking ones aren't |
+| <img src="docs/manual/snik-snak.png" alt="" width="48"> | **SNIK SNAK** | A pair of scissors with a grudge. Touch it and it's all over. Drop something on it, or blow it up |
+| <img src="docs/manual/electron.png" alt="" width="48"> | **ELECTRON** | Pretty, and every bit as deadly. But drop something on it and it bursts into as many as **nine infotrons**! |
+| <img src="docs/manual/bug.png" alt="" width="48"> | **BUG** | Hides in the base and looks just like it, until it sparks. Quiet bugs are safe to eat. Sparking ones aren't |
 
 <div align="center">
-<img src="manual/snik-snaks.png" alt="Level 47, Looks Difficult" width="512">
+<img src="docs/manual/snik-snaks.png" alt="Level 47, Looks Difficult" width="512">
 
 *Snik snaks on patrol in level 47, "LOOKS DIFFICULT". It is.*
 </div>
@@ -210,13 +222,13 @@ includes Murphy, see [CHOOSING A LEVEL](#choosing-a-level).
 
 | | | |
 |:---:|---|---|
-| <img src="manual/red-disk.png" alt="" width="48"> | **RED DISK** | The one you can carry. Collect it, plant it, then **RUN**: you have about one second |
-| <img src="manual/orange-disk.png" alt="" width="48"> | **ORANGE DISK** | Push it left or right. If it falls, it explodes where it lands. Don't drop things on it either |
-| <img src="manual/yellow-disk.png" alt="" width="48"> | **YELLOW DISK** | Push it in any direction, even up. It never falls, and waits for a terminal |
-| <img src="manual/terminal.png" alt="" width="48"> | **TERMINAL** | Touch it and **every** yellow disk on the board explodes at once. Know where they are first! |
+| <img src="docs/manual/red-disk.png" alt="" width="48"> | **RED DISK** | The one you can carry. Collect it, plant it, then **RUN**: you have about one second |
+| <img src="docs/manual/orange-disk.png" alt="" width="48"> | **ORANGE DISK** | Push it left or right. If it falls, it explodes where it lands. Don't drop things on it either |
+| <img src="docs/manual/yellow-disk.png" alt="" width="48"> | **YELLOW DISK** | Push it in any direction, even up. It never falls, and waits for a terminal |
+| <img src="docs/manual/terminal.png" alt="" width="48"> | **TERMINAL** | Touch it and **every** yellow disk on the board explodes at once. Know where they are first! |
 
 <div align="center">
-<img src="manual/boom.png" alt="An explosion" width="512">
+<img src="docs/manual/boom.png" alt="An explosion" width="512">
 
 *Murphy was here.*
 </div>
@@ -280,7 +292,7 @@ RetroPLEX is a tribute to Supaplex, which remains the property of its owners.
 
 <div align="center">
 
-<img src="manual/murphy.png" alt="Murphy" width="48">
+<img src="docs/manual/murphy.png" alt="Murphy" width="48">
 
 **THANK YOU FOR PLAYING!**
 

@@ -11,6 +11,7 @@ Utility scripts used by the RetroPLEX build pipeline and asset authoring workflo
 - `menu_to_bas.py` - convert the menu, `res/menu.png`.
 - `help_to_bas.py` - convert the help screen's layout, `res/help.txt`.
 - `midi_to_music.py` - convert `res/music.mid` to CVBasic `MUSIC` statements.
+- `manual_to_pdf.py` - make `MANUAL.pdf` from `MANUAL.md`.
 - `a99lint.py` - lightweight linter for TMS9900 (`.a99`) assembly.
 - `cvblint.py` - lightweight linter for CVBasic (`.bas`) sources.
 
