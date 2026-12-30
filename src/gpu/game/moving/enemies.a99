@@ -84,8 +84,8 @@ updateEnemyTurning:
     SLA     R2, 1                       ; multiply by 2
     MOV     @ENEMY_LOGIC_TILE(R2), R3   ; R3 contains offset to "next"
     A       R12, R3                     ; R3 contains next location
-    MOVB    @LEVEL_WORKING(R3), R1      ; grab "next" tile and state
-    JNE     +!done
+    MOV     @LEVEL_WORKING(R3), R1      ; grab "next" tile and state
+    JNE     +!nextOccupied
 
     MOV     @ENEMY_LOGIC_STATE(R2), R1  ; R1 contains state and "next" state
     MOV     R1, R2
@@ -105,6 +105,11 @@ updateEnemyTurning:
     ; updateEnemyMoving will blank it when the sprite takes over
 
 !done:
+    RT
+
+!nextOccupied:
+    CI      R1, TYPE_MURPHY << 8
+    JEQ     enemyHitMurphy
     RT
 
 ; enemy move logic:
@@ -196,10 +201,11 @@ updateEnemyMoving:
     CI      R3, 7
     JNE     +!afterExplTest
 
-    ; TODO: Test for next tile exploding here
-
     MOV     R12, R6
     A       @ENEMY_BEHIND_OFFSET(R2), R6
+    LI      R4, >BB00
+    CB      R4, @LEVEL_WORKING(R6)      ; might have been blown up
+    JNE     +!afterExplTest
     CLR     @LEVEL_WORKING(R6)          ; set prev tile to empty/space
 
 !afterExplTest:
@@ -225,9 +231,14 @@ updateEnemyMoving:
     MOVB    R3, @STATUS_WORKING(R12)    ; update the state
     RT
 
-!leftOccupied:
+enemyHitMurphy:
+    MOV     R12, R0                     ; blow up here, he's right next door
+    CALL    @DetonateBigExplosion
+    RT
 
-    ; TODO: check if left is murphy
+!leftOccupied:
+    CI      R6, TYPE_MURPHY << 8
+    JEQ     -!goingLeft                 ; turn to face him
 
     MOV     R12, R6
     A       @ENEMY_AHEAD_OFFSET(R2), R6
@@ -258,14 +269,17 @@ updateEnemyMoving:
     RT
 
 !aheadOccupied:
-
-    ; TODO: check if ahead is murphy
+    CI      R4, TYPE_MURPHY << 8
+    JEQ     enemyHitMurphy
 
     MOV     R12, R6
     A       @ENEMY_RIGHT_OFFSET(R2), R6
     MOV     @LEVEL_WORKING(R6), R6
+    JEQ     +!goingRight
+    CI      R6, TYPE_MURPHY << 8
     JNE     -!goingLeft
 
+!goingRight:
     MOVB    @ENEMY_NEXT_STATE_RIGHT(R2), R3
     MOVB    R3, @STATUS_WORKING(R12)    ; update the state
     RT

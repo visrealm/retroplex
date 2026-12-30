@@ -371,18 +371,21 @@ MurphyIdle:
 ; R3 = cell to mark as Murphy (the target, or the far side of a port)
 ; -----------------------------------------------------------------------------
 !startMove:
-    LI      R0, TYPE_MURPHY << 8        ; Mark the target as Murphy (prevents enemies entering)
     MOV     R9, R9
     JEQ     +!notEating
 
     ; Eating: stay in this cell, with the tile being eaten as the one that gets
     ; blanked now and cleared at the end
-    LI      R0, MARKER_SNAP
     MOV     R12, R1
     MOV     R3, R12
+    MOV     R1, R3
     LI      R2, 1                       ; frame 1, no direction
 !notEating:
-    MOV     R0, @MURPHY_MARK
+    ; Murphy is in the target from here on, as far as anything else is concerned.
+    ; The source stays blocked until he's out of it, but can't get him killed
+    LI      R0, MARKER_LEAVING
+    MOV     R0, @LEVEL_WORKING(R12)
+    LI      R0, TYPE_MURPHY << 8
     MOV     R0, @LEVEL_WORKING(R3)
 
     ; Save source cell for interpolation
@@ -440,9 +443,9 @@ MurphyMoving:
 
     ; Clear source cell in LEVEL_WORKING (no longer occupied), unless it's a port
     ; or has been blown up
-    LI      R1, TYPE_MURPHY << 8
+    LI      R1, MARKER_LEAVING
     MOV     @MURPHY_SOURCE_CELL, R12
-    CB      @MURPHY_MARK, @LEVEL_WORKING(R12)
+    CB      R1, @LEVEL_WORKING(R12)
     JEQ     +!clearSource
 
     ; Leaving a port. If it's a special one, its state is the new level flags
@@ -459,6 +462,7 @@ MurphyMoving:
 !sourceDone:
 
     ; Only half way if this cell isn't Murphy's: he's in a port. Go again
+    LI      R1, TYPE_MURPHY << 8
     MOV     @MURPHY_CELL, R3
     CB      R1, @LEVEL_WORKING(R3)
     JEQ     +!arrived
