@@ -38,13 +38,27 @@ MURPHY_MOVE_TABLE:
     DATA    TILE_ABOVE, MURPHY_DIR_UP, >0100 ; facing = don't modify
     DATA    TILE_BELOW, MURPHY_DIR_DOWN, >0100 ; facing = don't modify
 
-; Valid tile types Murphy can enter (add new types before END label)
-MURPHY_VALID_TILES:
-    BYTE    TYPE_EMPTY
+; Tiles Murphy can act on. Position in the list decides the action, so keep the
+; groups together.
+MURPHY_TILES:
+    BYTE    TYPE_EMPTY                  ; --- enter
     BYTE    TYPE_BASE
     BYTE    TYPE_INFOTRON
     BYTE    TYPE_DISK_RED
-MURPHY_VALID_TILES_END:
+MURPHY_ENTER_END:
+    BYTE    TYPE_EXIT                   ; --- leave the level
+MURPHY_EXIT_END:
+    BYTE    TYPE_DISK_YELLOW            ; --- push any direction
+MURPHY_PUSH_ANY_END:
+    BYTE    TYPE_ZONK                   ; --- push left/right only
+    BYTE    TYPE_DISK_ORANGE
+MURPHY_TILES_END:
+
+; Sprite pattern:attributes for the pushable tiles above, in the same order
+MURPHY_PUSH_SPRITES:
+    DATA    >C00E                       ; yellow disk = orange disk, palette 7
+    DATA    >C404                       ; zonk
+    DATA    >C006                       ; orange disk
 
 ; Kill tiles that trigger explosions
 MURPHY_KILL_TILES:
@@ -73,14 +87,22 @@ GetMurphySpriteData:
 ; -----------------------------------------------------------------------------
 ; UpdateMurphy - Main Murphy update routine (sprite-based state machine)
 ; Called every game frame. Handles idle/moving states and sprite registration.
-; Modifies: R0-R7, R12
+; Modifies: R0-R8, R12
 ; -----------------------------------------------------------------------------
 UpdateMurphy:
     MOV     @MURPHY_MOVE_STATE, R2
-    JNE     +!moving                    ; state != 0, continue movement
+    JEQ     +!idle
+    B       @MurphyMoving               ; state != 0, continue movement
+
+!idle:
 
     ; === IDLE STATE: Check for input and potentially start movement ===
     MOV     @MURPHY_CELL, R12
+
+    ; Forget last frame's push. It is put back below if it is still going, so
+    ; letting go or being blocked restarts the delay.
+    MOV     @PUSH_CELL, R8
+    CLR     @PUSH_CELL
 
     ; Data-driven input check (table order matches input flag layout)
     LI      R5, LEFT_PRESSED            ; Input flags are consecutive bytes
@@ -122,18 +144,20 @@ UpdateMurphy:
     ; (Add your kill tile handling code here)
 
 !checkValid:
-    CI      R0, TYPE_EXIT << 8
-    JEQ     +!tryExit
-
-    LI      R2, MURPHY_VALID_TILES
-!validLoop:
+    LI      R2, MURPHY_TILES
+!tileLoop:
     CB      *R2+, R0                    ; Compare table byte with tile type
-    JEQ     +!valid                     ; Match found
-    CI      R2, MURPHY_VALID_TILES_END
-    JNE     -!validLoop                 ; More entries to check
+    JEQ     +!found                     ; Match found (R2 = one past it)
+    CI      R2, MURPHY_TILES_END
+    JNE     -!tileLoop                  ; More entries to check
     JMP     +!nextDir
 
-!tryExit:
+!found:
+    CI      R2, MURPHY_ENTER_END
+    JLE     +!valid
+    CI      R2, MURPHY_EXIT_END
+    JNE     +!tryPush
+
     ; Exit is just a wall until the infotron quota is met. Murphy doesn't move
     ; into it - GameFrame ignores input from here and halts after the countdown.
     MOV     @INFOTRON_COUNT, R2
@@ -142,6 +166,36 @@ UpdateMurphy:
     LI      R2, EXIT_FRAMES
     MOV     R2, @EXIT_COUNTDOWN
     JMP     +!renderIdle
+
+!tryPush:
+    CI      R7, 3                       ; 4 = left, 3 = right, 2 = up, 1 = down
+    JHE     +!pushDirOk
+    CI      R2, MURPHY_PUSH_ANY_END
+    JNE     +!nextDir
+!pushDirOk:
+    MOVB    @STATUS_WORKING(R1), R3     ; Object must be at rest...
+    JNE     +!nextDir
+    MOV     R1, R3
+    A       *R6, R3                     ; R3 = cell beyond it
+    MOV     @LEVEL_WORKING(R3), R4      ; ...with nothing in the way
+    JNE     +!nextDir
+
+    C       R1, R8                      ; Already leaning on it?
+    JEQ     +!leaning
+    LI      R4, PUSH_FRAMES
+    MOV     R4, @PUSH_DELAY
+!leaning:
+    MOV     R1, @PUSH_CELL
+    DEC     @PUSH_DELAY
+    JNE     +!valid                     ; Not yet: turn to face it, but stay put
+
+    CLR     @PUSH_CELL
+    MOV     R3, @PUSH_DEST
+    ORI     R0, STATE_PUSHED
+    MOV     R0, @LEVEL_WORKING(R3)      ; Object owns its destination from here
+    AI      R2, -(MURPHY_EXIT_END + 1)
+    SLA     R2, 1
+    MOV     @MURPHY_PUSH_SPRITES(R2), @PUSH_SPRITE
 
 !valid:
     CI      R0, TYPE_INFOTRON << 8
@@ -154,17 +208,37 @@ UpdateMurphy:
     ; Handle facing flag (>FF=set, >00=clear, >01=don't modify)
     CLR     R0
     MOVB    @4(R6), R0                  ; Load facing flag to high byte
-    JGT     +!startMove                 ; Positive (>01) = don't modify facing
+    JGT     +!faced                     ; Positive (>01) = don't modify facing
     MOVB    R0, @FACING_LEFT            ; Set facing to >FF or >00
-    JMP     +!startMove
+!faced:
+    MOV     @PUSH_CELL, R0
+    JEQ     +!startMove
+    JMP     +!renderIdle                ; Still leaning
 
 !nextDir:
     AI      R6, 6                       ; Next table entry (3 words)
     DEC     R7
     JNE     -!checkLoop
 
-    ; No input - render Murphy idle at current position
-    JMP     +!renderIdle
+    ; No input - render Murphy idle at current position (fall through)
+
+; -----------------------------------------------------------------------------
+; RenderIdle - Render Murphy as sprite at current cell (no movement)
+; R12 = current cell
+; -----------------------------------------------------------------------------
+!renderIdle:
+    ; Blank the tile under Murphy (needed for initial level state)
+    LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
+    CALL    @RenderTempTile
+
+    ; Update tile index for CPU (idle = frame 0)
+    CLR     R0
+    MOVB    R0, @MURPHY_TILE_INDEX
+
+    ; Frame 0 of a move down into the cell below is exactly this cell
+    AI      R12, TILE_BELOW
+    LI      R4, MURPHY_DIR_DOWN
+    JMP     DrawMurphy
 
 ; -----------------------------------------------------------------------------
 ; StartMove - Begin movement to target cell
@@ -179,120 +253,105 @@ UpdateMurphy:
     MOV     R2, @MURPHY_MOVE_STATE
 
     ; Mark target cell as Murphy (prevents enemies entering)
-    PUSH    R11
     LI      R0, TYPE_MURPHY << 8
     MOV     R0, @LEVEL_WORKING(R1)
 
     ; Update scroll FIRST so tile blanking uses correct scroll values
-    PUSH    R2                          ; Save state
-    PUSH    R12                         ; Save source cell
-    PUSH    R1                          ; Save destination cell
     CALL    @ScrollToMurphy
     CALL    @SetupScrollContext
-    POP     R1                          ; Restore destination
-    POP     R12                         ; Restore source
-    POP     R2                          ; Restore state
 
     ; Blank source tile only (destination stays visible until Murphy arrives)
-    PUSH    R2                          ; Save state for !moving
     LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
     CALL    @RenderTempTile             ; R12 = source
-    POP     R2                          ; Restore state for !moving
 
-    POP     R11
+    ; ...unless it was a pushed object, which is a sprite now
+    MOV     @PUSH_SPRITE, R1
+    JEQ     MurphyMoving
+    MOV     @MURPHY_CELL, R1
+    LI      R5, TILE_ATTR_BLANK
+    CALL    @RenderTempTileR1
 
     ; Fall through to render moving sprite
 
 ; -----------------------------------------------------------------------------
-; Moving state - Continue animation and render sprite
-; R2 = state (direction << 3 | frame)
+; MurphyMoving - Continue animation and render sprites
+; MURPHY_MOVE_STATE = direction << 3 | frame
 ; -----------------------------------------------------------------------------
-!moving:
-    ; Extract frame and direction
-    MOV     R2, R3
-    ANDI    R3, >0007                   ; frame (0-7)
-    MOV     R2, R4
-    SRL     R4, 3                       ; direction code (1-4)
-    DEC     R4                          ; Convert to 0-3
-    SLA     R4, 1                       ; Convert to 0,2,4,6 for CalcSpritePos
-
-    ; Calculate sprite position (CalcSpritePos uses DESTINATION and offsets back)
-    PUSH    R11
-    PUSH    R2
-    PUSH    R3
+MurphyMoving:
     MOV     @MURPHY_CELL, R12           ; Use DESTINATION cell for position calc
-    MOV     R4, R2                      ; direction for CalcSpritePos
-    MOV     R3, R4                      ; frame for CalcSpritePos
-    CALL    @CalcSpritePos              ; R0 = screenX, R1 = screenY
+    MOV     @MURPHY_MOVE_STATE, R4
+    CALL    @DrawMurphy
 
-    ; Get Murphy sprite pattern:attributes
-    CALL    @GetMurphySpriteData        ; R2 = pattern:attributes
-    CALL    @RegisterSprite
-    POP     R3
-    POP     R2
-    POP     R11
+    ; Object being pushed moves in step, one cell ahead
+    MOV     @PUSH_SPRITE, R6
+    JEQ     +!noPushed
+    MOV     @PUSH_DEST, R12
+    MOV     @MURPHY_MOVE_STATE, R4
+    CALL    @DrawMoving
+!noPushed:
 
     ; Update tile index for CPU
+    MOV     @MURPHY_MOVE_STATE, R3
+    ANDI    R3, >0007                   ; frame (0-7)
     SWPB    R3
     MOVB    R3, @MURPHY_TILE_INDEX
 
-    ; Increment frame
-    MOV     R2, R3
-    ANDI    R3, >0007                   ; Extract current frame
-    INC     R3
-    CI      R3, 8
-    JL      +!notDone
-
-    ; Movement complete at frame 8
-    PUSH    R11
+    ; Next frame. Movement is complete when the frame bits wrap
+    INC     @MURPHY_MOVE_STATE
+    MOV     @MURPHY_MOVE_STATE, R3
+    ANDI    R3, >0007
+    JNE     +!done
 
     ; Clear source cell in LEVEL_WORKING (no longer occupied)
     MOV     @MURPHY_SOURCE_CELL, R12
     CLR     @LEVEL_WORKING(R12)
 
     CLR     @MURPHY_MOVE_STATE          ; Reset to idle
-    POP     R11
-    RET
 
-!notDone:
-    ; Update state with new frame
-    ANDI    R2, >FFF8                   ; Clear old frame bits
-    SOC     R3, R2                      ; Set new frame
-    MOV     R2, @MURPHY_MOVE_STATE
-    RET
-
-; -----------------------------------------------------------------------------
-; RenderIdle - Render Murphy as sprite at current cell (no movement)
-; -----------------------------------------------------------------------------
-!renderIdle:
-    PUSH    R11
-    MOV     @MURPHY_CELL, R12
-
-    ; Blank the tile under Murphy (needed for initial level state)
-    PUSH    R12
-    LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
+    ; Bring a pushed object to rest in its new cell
+    MOV     @PUSH_SPRITE, R0
+    JEQ     +!done
+    CLR     @PUSH_SPRITE
+    MOV     @PUSH_DEST, R12
+    MOV     @LEVEL_WORKING(R12), R0
+    CI      R0, TYPE_EXPLOSION << 8     ; Blown up on the way?
+    JHE     +!done
+    ANDI    R0, >FF00
+    MOV     R0, @LEVEL_WORKING(R12)     ; State 0 = at rest, free to fall
+    PUSH    R0
+    CLR     R5
     CALL    @RenderTempTile
-    POP     R12
+    POP     R0
 
-    ; Calculate screen position (no offset for idle)
+    ; A zonk pushed on top of a snik-snak (or the cell one is leaving) sets it off
+    CI      R0, TYPE_ZONK << 8
+    JNE     +!done
+    AI      R12, TILE_BELOW
+    MOVB    @LEVEL_WORKING(R12), R0
+    CI      R0, TYPE_SNIK_SNAK << 8
+    JEQ     +!detonate
+    CI      R0, >BB00
+    JNE     +!done
+!detonate:
     MOV     R12, R0
-    SRL     R0, 1                       ; word to byte offset
-    MOV     R0, R1
-    ANDI    R0, >003F                   ; X = offset & 63
-    SRL     R1, 6                       ; Y = offset >> 6
-    SLA     R0, 4                       ; X * 16 pixels
-    SLA     R1, 4                       ; Y * 16 pixels
-    S       @I_SCROLL_X, R0             ; subtract scroll
-    S       @I_SCROLL_Y, R1
-    DEC     R1                          ; sprites start at Y=1
-
-    ; Get sprite data and register
-    CALL    @GetMurphySpriteData        ; R2 = pattern:attributes
-    CALL    @RegisterSprite
-
-    ; Update tile index for CPU (idle = frame 0)
-    CLR     R0
-    MOVB    R0, @MURPHY_TILE_INDEX
-
-    POP     R11
+    B       @DetonateBigExplosion       ; tail call
+!done:
     RET
+
+; -----------------------------------------------------------------------------
+; DrawMurphy / DrawMoving - Register the sprite for something moving into a cell
+; Input:  R12 = destination cell, R4 = direction << 3 | frame
+;         R6 = pattern:attributes (DrawMoving only)
+; Modifies: R0-R6
+; -----------------------------------------------------------------------------
+DrawMurphy:
+    CALL    @GetMurphySpriteData        ; R2 = pattern:attributes
+    MOV     R2, R6
+DrawMoving:
+    MOV     R4, R2
+    SRL     R2, 3                       ; direction code (1-4)
+    DEC     R2
+    SLA     R2, 1                       ; 0,2,4,6 for CalcSpritePos
+    CALL    @CalcSpritePos              ; R0 = screenX, R1 = screenY
+    MOV     R6, R2
+    B       @RegisterSprite             ; tail call

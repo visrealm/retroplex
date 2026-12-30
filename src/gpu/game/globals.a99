@@ -77,3 +77,7 @@ DOWN_PRESSED        BSS 1               ; down direction pressed
 FACING_LEFT         BSS 1               ; murphy face direction
                     BSS 1               ; padding for word alignment
 MURPHY_SOURCE_CELL  BSS 2               ; Cell Murphy is moving FROM
+PUSH_CELL           BSS 2               ; Object Murphy is leaning on (0 = none)
+PUSH_DELAY          BSS 2               ; Frames left until it moves
+PUSH_DEST           BSS 2               ; Cell the moving object is going to
+PUSH_SPRITE         BSS 2               ; Its pattern:attributes (0 = nothing moving)

@@ -74,6 +74,7 @@ ExpandLevelData:
     CLR     @SHOULD_KILL_MURPHY
     CLR     @EXIT_COUNTDOWN
     CLR     @LEVEL_COMPLETE
+    CLR     @PUSH_SPRITE
     CLR     @EXPL_TIMER_HEAD
     CLR     @EXPL_TIMER_TAIL
 

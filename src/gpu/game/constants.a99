@@ -173,6 +173,8 @@ TYPE_EXPLOSION      EQU >1F
 
 TILE_ATTR_BLANK     EQU >8100
 
+STATE_PUSHED        EQU >80             ; State of an object while Murphy is moving it
+
 ; =============================================================================
 ; TIME DISPLAY
 ; =============================================================================
@@ -196,6 +198,7 @@ SHOW_PROCESSING     EQU 0               ; Set to 1 to visualize processing
 ; =============================================================================
 
 KILL                EQU 1               ; Set to 1 to enable Murphy-enemy explosion
+PUSH_FRAMES         EQU 8               ; Frames Murphy leans on an object before it moves
 EXIT_FRAMES         EQU 32              ; Frames the level keeps running after Murphy uses the exit
 
 ; =============================================================================

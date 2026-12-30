@@ -21,7 +21,7 @@ tileMap:
   DATA BYTE $84, $04 ' 15 - Gravity port - Left [*]
   DATA BYTE $85, $04 ' 16 - Gravity port - Up [*]
   DATA BYTE $35, $00 ' 17 - Snik snak
-  DATA BYTE $86, $04 ' 18 - Floppy - Yellow [*]
+  DATA BYTE $30, $0E ' 18 - Floppy - Yellow (orange patterns, palette 7)
   DATA BYTE $8F, $04 ' 19 - Terminal [*]
   DATA BYTE $87, $04 ' 20 - Floppy - Red [*]
   DATA BYTE $88, $02 ' 21 - Port - Two-way vertical [*]

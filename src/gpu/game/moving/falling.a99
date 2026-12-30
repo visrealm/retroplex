@@ -31,6 +31,7 @@
 ;   >60–>61   = rolling right pre-roll (object at SOURCE, 2 frames)
 ;   >22–>27   = post-roll-left animation (object at LEFT/DEST tile, frames 2–7)
 ;   >32–>37   = post-roll-right animation (object at RIGHT/DEST tile, frames 2–7)
+;   >80       = being pushed (object at DESTINATION tile, moved by murphy.a99)
 ;
 ; Marker words placed in neighbour tiles (tile-ID byte > >1F → invisible to
 ; object scanner; RenderTile treats them as empty):
@@ -107,11 +108,11 @@ UpdateFalling:
     MOV     *R0+, @CURRENT_FALL_SPRFN   ; sprite function pointer
 
     ; Dispatch on high nibble of state byte via jump table.
-    ; state high nibble * 16 is in range 0,>10,>20...>70 (low byte after ANDI >00F0).
-    ; SRL by 3 converts to word byte index 0,2,4...14 for the 8-entry table below.
+    ; state high nibble * 16 is in range 0,>10,>20...>80 (low byte after ANDI >00F0).
+    ; SRL by 3 converts to word byte index 0,2,4...16 for the 9-entry table below.
     MOV     R14, R1
     ANDI    R1, >00F0                   ; R1 = high nibble of state * 16
-    SRL     R1, 3                       ; R1 = word byte index (0,2,4..14)
+    SRL     R1, 3                       ; R1 = word byte index (0,2,4..16)
     MOV     R1, R3                      ; copy to indexable register (R0 cannot index)
     MOV     @FALL_DISPATCH(R3), R3      ; load handler address from table
     B       *R3                         ; jump to handler
@@ -125,6 +126,7 @@ FALL_DISPATCH:
     DATA    FallingAnimateRollLeft        ; nibble >5 → rolling left pre-roll
     DATA    FallingAnimateRollRight       ; nibble >6 → rolling right pre-roll
     DATA    FallingContinueFall           ; nibble >7 → gravity commit
+    DATA    FallingUnknownState           ; nibble >8 → being pushed (murphy.a99 moves it)
 
 FallingUnknownState:
     RT
