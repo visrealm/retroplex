@@ -32,16 +32,29 @@ DISKS_TEXT_STRUCT:
     DATA    NUM_BUFFER
     BYTE    >02, >90
 
-; Two pixels to a byte
-DISKS_ICON_ON:
-    BYTE    >55, >55, >50
-    BYTE    >9A, >AA, >90
-    BYTE    >9A, >AA, >90
-    BYTE    >99, >99, >90
-    BYTE    >93, >33, >90
-    BYTE    >93, >03, >90
-DISKS_ICON_OFF:
-    BSS     18
+; The left end of the box, two pixels to a byte. It opens up to fit a disk in
+DISKS_BOX_OPEN:
+    BYTE    >11, >11, >11, >11
+    BYTE    >10, >00, >00, >00
+    BYTE    >20, >55, >55, >50
+    BYTE    >10, >9A, >AA, >90
+    BYTE    >20, >9A, >AA, >90
+    BYTE    >10, >99, >99, >90
+    BYTE    >10, >93, >33, >90
+    BYTE    >10, >93, >03, >90
+    BYTE    >10, >00, >00, >00
+    BYTE    >13, >33, >33, >33
+DISKS_BOX_CLOSED:
+    BYTE    >22, >11, >11, >11
+    BYTE    >22, >10, >00, >00
+    BYTE    >33, >20, >00, >00
+    BYTE    >22, >10, >00, >00
+    BYTE    >33, >20, >00, >00
+    BYTE    >22, >10, >00, >00
+    BYTE    >22, >10, >00, >00
+    BYTE    >22, >10, >00, >00
+    BYTE    >22, >10, >00, >00
+    BYTE    >22, >13, >33, >33
 
 InitTime:
     CLR     @TIME_TICKS
@@ -101,11 +114,11 @@ UpdateInfotrons:
 
     MOV     @DISKS_TIMER, R1
     JEQ     +!render
-    LI      R4, DISKS_ICON_OFF
+    LI      R4, DISKS_BOX_CLOSED
     DEC     @DISKS_TIMER
-    JEQ     +!icon
+    JEQ     +!box
 
-    LI      R4, DISKS_ICON_ON
+    LI      R4, DISKS_BOX_OPEN
     LI      R6, DISKS_X
     MOV     @RED_DISKS, R2
     CI      R2, 99
@@ -115,14 +128,15 @@ UpdateInfotrons:
     LI      R3, 2
     LI      R0, DISKS_TEXT_STRUCT
 
-!icon:
-    LI      R5, DISKS_ICON
+!box:
+    LI      R5, DISKS_BOX
 !row:
     MOVB    *R4+, *R5+
     MOVB    *R4+, *R5+
     MOVB    *R4+, *R5+
-    AI      R5, 64 - 3
-    CI      R5, DISKS_ICON + (6 * 64)
+    MOVB    *R4+, *R5+
+    AI      R5, 64 - 4
+    CI      R5, DISKS_BOX + (10 * 64)
     JL      -!row
 
 !render:

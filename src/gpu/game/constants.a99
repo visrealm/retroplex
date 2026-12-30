@@ -200,7 +200,7 @@ TIME_Y              EQU 3               ; Time display Y position
 INFO_X              EQU 114 << 8        ; Infotron display X position
 INFO_Y              EQU 14              ; Infotron display Y position
 DISKS_X             EQU 118 << 8        ; Red disk count, which goes in the same box
-DISKS_ICON          EQU BITMAP_ADDR + ((INFO_Y + 1) * 64) + (112 / 2)
+DISKS_BOX           EQU BITMAP_ADDR + ((INFO_Y - 1) * 64) + (110 / 2)
 DISKS_FRAMES        EQU 120             ; Frames it is there for
 
 ; =============================================================================
