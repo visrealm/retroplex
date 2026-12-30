@@ -38,6 +38,7 @@ CONST #BMP_TEXT_COLOR           = $2F0B
 CONST #VDP_TIME_TEXT            = $2F0C ' 8 bytes   dirty|hh|mm|ss
 
 CONST #VDP_USER_INPUT           = $2F10
+CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the exit
 
 CONST #GPU_START_ADDR           = $B400
 CONST #GPU_LOAD_LEVEL           = #GPU_START_ADDR
@@ -256,7 +257,7 @@ main: PROCEDURE
   WHILE TRUE
     WAIT
 
-    ' Check if GPU halted (Murphy death countdown expired)
+    ' Check if GPU halted (Murphy death or level exit countdown expired)
     GAME_RUNNING = (VDP_GPU_STATUS AND $80)
 
     IF GAME_RUNNING = 0 THEN EXIT WHILE    
@@ -302,8 +303,10 @@ main: PROCEDURE
 
   WEND
  
+  ' level finished? move the level selector on to the next one
+  IF VPEEK(#VDP_LEVEL_COMPLETE) THEN GOSUB selectNextLevel
 
-  ' fade the palette in over 32 frames
+  ' fade the palette out over 32 frames
   VDP_REG($36) = $3F ' set gpu start address msb
   FOR C = 15 TO 0 STEP -1
     WAIT

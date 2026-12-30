@@ -122,6 +122,9 @@ UpdateMurphy:
     ; (Add your kill tile handling code here)
 
 !checkValid:
+    CI      R0, TYPE_EXIT << 8
+    JEQ     +!tryExit
+
     LI      R2, MURPHY_VALID_TILES
 !validLoop:
     CB      *R2+, R0                    ; Compare table byte with tile type
@@ -129,6 +132,17 @@ UpdateMurphy:
     CI      R2, MURPHY_VALID_TILES_END
     JNE     -!validLoop                 ; More entries to check
     JMP     +!nextDir
+
+!tryExit:
+    ; Exit is just a wall until the infotron quota is met. Murphy doesn't move
+    ; into it - GameFrame ignores input from here and halts after the countdown.
+    MOV     @INFOTRON_COUNT, R2
+    JNE     +!nextDir
+    SETO    @LEVEL_COMPLETE
+    LI      R2, EXIT_FRAMES
+    MOV     R2, @EXIT_COUNTDOWN
+    JMP     +!renderIdle
+
 !valid:
     CI      R0, TYPE_INFOTRON << 8
     JNE     +!notInfo

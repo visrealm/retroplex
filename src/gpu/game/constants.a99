@@ -128,6 +128,7 @@ BMP_TEXT_COLOR      EQU >2F0B           ; Text color
 USER_INPUT          EQU >2F10           ; User input
 MURPHY_TILE_INDEX   EQU >2F12           ; Murphy animation frame (CPU reads for pattern update)
 MURPHY_MOVE_STATE   EQU >2F14           ; Movement state: direction*8 + frame (0 = idle)
+LEVEL_COMPLETE      EQU >2F16           ; Non-zero once Murphy has used the exit (CPU reads after GPU halts)
 
 ; =============================================================================
 ; INPUT FLAGS
@@ -195,6 +196,7 @@ SHOW_PROCESSING     EQU 0               ; Set to 1 to visualize processing
 ; =============================================================================
 
 KILL                EQU 1               ; Set to 1 to enable Murphy-enemy explosion
+EXIT_FRAMES         EQU 32              ; Frames the level keeps running after Murphy uses the exit
 
 ; =============================================================================
 ; EXPLOSION TIMER QUEUE

@@ -63,6 +63,7 @@ RANDOM_SEED         BSS 2               ; RNG seed
 INFOTRON_COUNT      BSS 2               ; Infotron counter
 EXPLOSION_STARTED   BSS 2               ; Non-zero while explosion is active
 SHOULD_KILL_MURPHY  BSS 2               ; Non-zero when Murphy should die
+EXIT_COUNTDOWN      BSS 2               ; Frames until the level ends (0 = exit not used)
 
 ; Explosion timer circular queue (saves 1.5KB vs full tile array)
 EXPL_TIMER_HEAD     BSS 2               ; Circular queue head index (0-15)

@@ -25,7 +25,7 @@ levelSelect: PROCEDURE
 
   VDP_ENABLE_INT
 
-  SCR_IDX = 0
+  ' SCR_IDX and PAGE persist, so we come back to the level we just played
   WHILE $FF
     WAIT
     GOSUB updateNavInput
@@ -82,6 +82,14 @@ levelSelect: PROCEDURE
   DEFINE VRAM READ #TITLEADDR, 23, VARPTR rowBuffer(0)
 
 
+END
+
+' LEVEL is 1-based, so it is also the zero-based index of the level after it
+selectNextLevel: PROCEDURE
+  IF LEVEL < LEVEL_COUNT THEN
+    PAGE = LEVEL / 24
+    SCR_IDX = LEVEL % 24
+  END IF
 END
 
 renderLevelPage: PROCEDURE

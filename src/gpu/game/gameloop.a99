@@ -25,6 +25,21 @@ StartGame:
 ; Modifies: R0-R11
 ;
 GameFrame:
+    ; Level complete state machine. Checked before death: once Murphy has used
+    ; the exit, a late explosion can't take the level away.
+    MOV     @EXIT_COUNTDOWN, R0
+    JEQ     +!notExiting
+
+    DEC     @EXIT_COUNTDOWN
+    JNE     +!exiting
+    IDLE                                ; countdown reached 0 -> signal BASIC
+
+!exiting:
+    CLR     @LEFT_PRESSED               ; clears LEFT + RIGHT
+    CLR     @UP_PRESSED                 ; clears UP + DOWN
+    JMP     +!skipInput
+
+!notExiting:
     ; Murphy death state machine
     MOV     @SHOULD_KILL_MURPHY, R0
     JEQ     +!murphyAlive               ; 0 = alive, normal path

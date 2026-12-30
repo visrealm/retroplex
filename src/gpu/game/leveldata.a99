@@ -72,6 +72,8 @@ ExpandLevelData:
     ; Initialize explosion system
     CLR     @EXPLOSION_STARTED
     CLR     @SHOULD_KILL_MURPHY
+    CLR     @EXIT_COUNTDOWN
+    CLR     @LEVEL_COMPLETE
     CLR     @EXPL_TIMER_HEAD
     CLR     @EXPL_TIMER_TAIL
 
