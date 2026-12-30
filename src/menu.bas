@@ -29,10 +29,18 @@ CONST ATTR_SELECTED             = 7 * 2
 CONST LOGO_MURPHY_X             = 99
 CONST LOGO_MURPHY_Y             = 18
 
+' he gets bored and falls asleep, the same as in a level. see murphy.a99
+CONST MURPHY_YAWN               = 10 ' 12 of them, 8 frames each
+CONST MURPHY_BORED              = 21 ' the last of those
+CONST MURPHY_SLEEP              = 22 ' 3 of them, 64 frames each
+CONST #MURPHY_YAWN_TIME         = 2000
+CONST #MURPHY_SLEEP_TIME        = 6488
+CONST #MURPHY_ASLEEP_TIME       = #MURPHY_SLEEP_TIME + 2 * 64
+
 DIM menuSelected ' highlighted row
 DIM menuLine
 DIM menuFrames
-DIM menuFace
+DIM #menuIdle ' the frame when something was last pressed
 
 menuInit: PROCEDURE
   VDP_REG(3) = (#MENU_ATTR - $800) / $40 ' the VDP adds the name table's $0C00 bits
@@ -102,9 +110,10 @@ menuInit: PROCEDURE
   VPOKE #VDP_SPRITE_ATTR + 4, $D0
 
   menuLine = 0
-  menuFace = 0
   GOSUB menuNextLine
-  GOSUB menuNextFace
+  MURPHY_PATT = $FF ' none yet
+  #menuIdle = FRAME
+  GOSUB menuMurphy
   GOSUB palFadeLoad
 END
 
@@ -125,7 +134,11 @@ END
 
 ' called for each trip around the selector's loop
 menuUpdate: PROCEDURE
-  IF NAV(NAV_HELP) THEN GOSUB helpScreen
+  IF g_nav THEN
+    IF NAV(NAV_HELP) THEN GOSUB helpScreen
+    #menuIdle = FRAME
+  END IF
+  GOSUB menuMurphy
 
   IF SCR_IDX <> menuSelected THEN
     I = menuSelected
@@ -137,10 +150,7 @@ menuUpdate: PROCEDURE
 
   C = FRAME
   C = C - menuFrames
-  IF C >= MENU_TEXT_FRAMES THEN
-    GOSUB menuNextLine
-    GOSUB menuNextFace
-  END IF
+  IF C >= MENU_TEXT_FRAMES THEN GOSUB menuNextLine
 END
 
 menuNextLine: PROCEDURE
@@ -153,15 +163,37 @@ menuNextLine: PROCEDURE
   IF menuLine = MENU_TEXT_COUNT THEN menuLine = 0
 END
 
-' Murphy looks around
-menuNextFace: PROCEDURE
-  PATT = menuFaces(menuFace)
-  GOSUB showMurphy
-  menuFace =(menuFace + 1) AND 7
+' Murphy looks around, yawns a few times and then nods off against the logo
+menuMurphy: PROCEDURE
+  #C = FRAME - #menuIdle
+  IF #C >= #MURPHY_ASLEEP_TIME THEN
+    #C = #MURPHY_ASLEEP_TIME ' until something wakes him
+    #menuIdle = FRAME - #C
+  END IF
+
+  IF #C < #MURPHY_YAWN_TIME THEN
+    PATT = menuFaces(#C / 256)
+  ELSEIF #C >= #MURPHY_SLEEP_TIME THEN
+    PATT = (#C - #MURPHY_SLEEP_TIME) / 64 + MURPHY_SLEEP
+  ELSE
+    PATT = MURPHY_BORED
+    FOR I = 0 TO 2
+      #T = #C - #menuYawnTimes(I)
+      IF #T < 12 * 8 THEN PATT = #T / 8 + MURPHY_YAWN
+    NEXT I
+  END IF
+
+  IF PATT <> MURPHY_PATT THEN
+    MURPHY_PATT = PATT
+    GOSUB showMurphy
+  END IF
 END
 
 menuFaces:
   DATA BYTE 1, 2, 1, 8, 1, 7, 1, 9
+
+#menuYawnTimes:
+  DATA #MURPHY_YAWN_TIME, 4000, 6400
 
 renderLevelPage: PROCEDURE
   menuSelected = SCR_IDX
