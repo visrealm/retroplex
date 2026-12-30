@@ -827,48 +827,45 @@ FallingHandleLanding:
     RET
 
 !normalLanding:
-    ; Read tile below    
+    ; Read tile below
     MOVB    @LW_BELOW(R12), R3          ; R3 = [BelowTileId:0]
     SRL     R3, 8                       ; R3 = tile ID in low byte
+    MOV     R12, R0
+    AI      R0, TILE_BELOW              ; R0 = its position
 
-    ; --- Murphy → big explosion ---
+    ; --- Murphy and enemies → big explosion ---
     CI      R3, TYPE_MURPHY
-    JNE     +!notMurphy
-
-    MOV     R12, R0
-    AI      R0, TILE_BELOW
-    CALL    @DetonateBigExplosion
-    RET
-
-!notMurphy:
-    ; --- SnikSnak → big explosion ---
+    JEQ     +!explodeBelow
     CI      R3, TYPE_SNIK_SNAK
-    JNE     +!notSnik
-
-    MOV     R12, R0
-    AI      R0, TILE_BELOW
-    CALL    @DetonateBigExplosion
-    RET
-
-!notSnik:
-    ; --- Electron → big explosion ---
+    JEQ     +!explodeBelow
     CI      R3, TYPE_ELECTRON
-    JNE     +!notElectron
-    MOV     R12, R0
-    AI      R0, TILE_BELOW
-    CALL    @DetonateBigExplosion
-    RET
+    JEQ     +!explodeBelow
 
-!notElectron:
-    ; --- OrangeDisk at state 0 → queue explosion via timer ---
+    ; --- Disks, if they're at rest ---
+    MOVB    @SW_BELOW(R12), R1
+    JNE     +!notOrange
+
+    ; An infotron sets off any of them
+    MOV     @CURRENT_FALL_TYPE, R1
+    CI      R1, (TYPE_INFOTRON << 8) | FLAG_CAN_ROLL
+    JNE     +!notInfotron
+    CI      R3, TYPE_DISK_ORANGE
+    JEQ     +!explodeBelow
+    CI      R3, TYPE_DISK_YELLOW
+    JEQ     +!explodeBelow
+    CI      R3, TYPE_DISK_RED
+    JEQ     +!explodeBelow
+!notInfotron:
+
+    ; A zonk only an orange one, after a delay
     CI      R3, TYPE_DISK_ORANGE
     JNE     +!notOrange
-    MOVB    @SW_BELOW(R12), R0          ; R0 high = OrangeDisk state
-    JNE     +!notOrange
-    MOV     R12, R0
-    AI      R0, TILE_BELOW
     LI      R1, EXPL_FUSE_FRAMES
     CALL    @AddExplosionTimer
+    RET
+
+!explodeBelow:
+    CALL    @DetonateBigExplosion
     RET
 
 !notOrange:
