@@ -14,9 +14,9 @@ Every `.a99` file anywhere under `src/gpu/` (including subdirectories) is picked
 2. **`tools/bin2cvb.py`** wraps the binary as CVBasic `DATA BYTE` rows.
 3. **`tools/cvpletter.py`** Pletter-compresses the payload.
 
-The `.bin.pletter.bas` outputs are written to `src/gen/gpu/` (gitignored) and included from the CVBasic host source. At runtime the host decompresses each blob into VRAM for the GPU to execute.
+The `.bin.pletter.bas` outputs are written to `src/gen/gpu/` (gitignored) and included from the CVBasic host source. At runtime the host decompresses each blob into VRAM for the GPU to execute. The small setup programs use the uncompressed `.bin.bas` instead.
 
 ## Subdirectories
 
 - `game/` - the game engine itself (gameloop, scrolling, movement, rendering). Individual files in here are not separately documented.
-- Top-level `.a99` files handle GPU setup: VDP detection, palette fades, DMA, and the main GPU entry point.
+- Top-level `.a99` files handle GPU setup: VDP detection, palette fades, DMA, panning to the help screen, and the main GPU entry point.
