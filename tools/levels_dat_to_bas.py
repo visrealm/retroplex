@@ -6,7 +6,7 @@ License: MIT
 GitHub: https://github.com/visrealm/retroplex
 
 Keeps only the fields RetroPLEX needs: tile data (without the outer border),
-gravity flag, freeze-zonks flag, and infotrons-needed count. Level titles are
+gravity and freeze flags, infotrons-needed count and special port settings. Level titles are
 now emitted separately (label `levelTitles`) so the selector can be loaded once
 from BANK0 without decompressing every level. Everything else in the 1,536
 byte level record is skipped. Emits one label per level in the form
@@ -56,6 +56,19 @@ TITLE_LENGTH = 23
 FREEZE_ZONKS_OFFSET = 1469
 INFOTRONS_NEEDED_OFFSET = 1470
 GRAVITY_PORTS_OFFSET = 1471
+SPECIAL_PORTS_OFFSET = 1472
+SPECIAL_PORT_SIZE = 6
+
+# Flags byte for a level and for its special (gravity) ports
+FLAG_GRAVITY = 0x40
+FLAG_FREEZE_ZONKS = 0x20
+FLAG_FREEZE_ENEMIES = 0x10
+
+# A special port tile (13-16) with settings is emitted as
+# $80 | flags | (tile - 13), so the GPU doesn't need a table of positions
+SPECIAL_PORT_TILE_FIRST = 13
+SPECIAL_PORT_TILE_LAST = 16
+SPECIAL_PORT_MARKER = 0x80
 
 # Border tile indexes (RetroPLEX uses unified tiles)
 BORDER_CORNER = 40
@@ -64,8 +77,8 @@ BORDER_VERTICAL = 42
 
 # Offsets in the trimmed layout we emit.
 OUT_LEVEL_NUM_INDEX = 0
-OUT_GRAVITY_INDEX = OUT_LEVEL_NUM_INDEX + 1
-OUT_FREEZE_ZONKS_INDEX = OUT_GRAVITY_INDEX + 1
+OUT_FLAGS_INDEX = OUT_LEVEL_NUM_INDEX + 1
+OUT_FREEZE_ZONKS_INDEX = OUT_FLAGS_INDEX + 1
 OUT_INFOTRONS_NEEDED_INDEX = OUT_FREEZE_ZONKS_INDEX + 1
 OUT_GRAVITY_PORTS_INDEX = OUT_INFOTRONS_NEEDED_INDEX + 1
 OUT_TILES_INDEX = OUT_GRAVITY_PORTS_INDEX + 1
@@ -81,6 +94,34 @@ def chunk(seq: Iterable[int], size: int) -> Iterable[List[int]]:
             line = []
     if line:
         yield line
+
+
+def make_flags(gravity: int, freeze_zonks: int, freeze_enemies: int) -> int:
+    """Pack settings into a flags byte. Only these exact values mean 'on'."""
+    return (
+        (FLAG_GRAVITY if gravity else 0)
+        | (FLAG_FREEZE_ZONKS if freeze_zonks == 2 else 0)
+        | (FLAG_FREEZE_ENEMIES if freeze_enemies == 1 else 0)
+    )
+
+
+def apply_special_ports(level_bytes: bytes) -> bytes:
+    """Return the level with each special port's settings packed into its tile."""
+    out = bytearray(level_bytes)
+    for i in range(level_bytes[GRAVITY_PORTS_OFFSET]):
+        start = SPECIAL_PORTS_OFFSET + i * SPECIAL_PORT_SIZE
+        hi, lo, gravity, freeze_zonks, freeze_enemies, _ = level_bytes[
+            start : start + SPECIAL_PORT_SIZE
+        ]
+        pos = (hi << 8 | lo) // 2
+        tile = level_bytes[pos]
+        if SPECIAL_PORT_TILE_FIRST <= tile <= SPECIAL_PORT_TILE_LAST:
+            out[pos] = (
+                SPECIAL_PORT_MARKER
+                | make_flags(gravity, freeze_zonks, freeze_enemies)
+                | (tile - SPECIAL_PORT_TILE_FIRST)
+            )
+    return bytes(out)
 
 
 def extract_tiles(level_bytes: bytes) -> List[int]:
@@ -139,11 +180,13 @@ def convert(dat_path: Path, out_path: Path) -> None:
                 "title": level_bytes[TITLE_OFFSET : TITLE_OFFSET + TITLE_LENGTH].decode(
                     "ascii"
                 ),
-                "gravity": level_bytes[GRAVITY_OFFSET],
+                "flags": make_flags(
+                    level_bytes[GRAVITY_OFFSET], level_bytes[FREEZE_ZONKS_OFFSET], 0
+                ),
                 "freeze_zonks": level_bytes[FREEZE_ZONKS_OFFSET],
                 "infotrons": level_bytes[INFOTRONS_NEEDED_OFFSET],
                 "gravity_ports": level_bytes[GRAVITY_PORTS_OFFSET],
-                "tiles": extract_tiles(level_bytes),
+                "tiles": extract_tiles(apply_special_ports(level_bytes)),
             }
         )
 
@@ -152,12 +195,13 @@ def convert(dat_path: Path, out_path: Path) -> None:
     lines.append(f"' Input level size: {LEVEL_SIZE} bytes; output trimmed to {TRIMMED_LEVEL_SIZE} bytes")
     lines.append("' Output layout (offsets shown within trimmed level):")
     lines.append(f"'   0          Level number (1-111)")
-    lines.append(f"'   {OUT_GRAVITY_INDEX}         Gravity (0=off, 1=on)")
+    lines.append(f"'   {OUT_FLAGS_INDEX}         Flags (${FLAG_GRAVITY:02X}=gravity, ${FLAG_FREEZE_ZONKS:02X}=freeze zonks, ${FLAG_FREEZE_ENEMIES:02X}=freeze enemies)")
     lines.append(f"'   {OUT_FREEZE_ZONKS_INDEX}         Freeze zonks (0=off, 2=on)")
     lines.append(f"'   {OUT_INFOTRONS_NEEDED_INDEX}         Infotrons needed (0 means all)")
-    lines.append(f"'   {OUT_GRAVITY_PORTS_INDEX}         Gravity port count (not implemented)")
+    lines.append(f"'   {OUT_GRAVITY_PORTS_INDEX}         Gravity port count")
     lines.append(f"'   {OUT_TILES_INDEX}-{TRIMMED_LEVEL_SIZE - 1}    Tiles (60x24, row-major, 64-byte stride). Border tiles unified.")
     lines.append(f"'   Border tiles: {BORDER_CORNER}=corners, {BORDER_HORIZONTAL}=horiz edges, {BORDER_VERTICAL}=vert edges")
+    lines.append(f"'   Special ports with settings: ${SPECIAL_PORT_MARKER:02X} | flags | (tile - {SPECIAL_PORT_TILE_FIRST})")
     lines.append(f"' Level titles emitted separately (label levelTitles): count then {TITLE_LENGTH}-char ASCII names (space padded)")
     lines.append("' Dropped: unknown bytes, version byte, demo bytes")
     lines.append(f"' DATA BYTE lines are hex ($xx), {BYTES_PER_LINE} bytes per line")
@@ -176,7 +220,7 @@ def convert(dat_path: Path, out_path: Path) -> None:
         label = f"\nlevel{level['number']:03d}:"
         lines.append(label)
         lines.append(f"DATA BYTE {level['number']} ' {level['title'].rstrip()}")
-        lines.append(f"DATA BYTE {level['gravity']} ' gravity")
+        lines.append(f"DATA BYTE ${level['flags']:02X} ' flags")
         lines.append(f"DATA BYTE {level['freeze_zonks']} ' freeze zonks")
         lines.append(f"DATA BYTE {level['infotrons']} ' infotrons")
         lines.append(f"DATA BYTE {level['gravity_ports']} ' grav ports")

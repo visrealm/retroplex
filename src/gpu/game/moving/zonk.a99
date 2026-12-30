@@ -27,6 +27,13 @@
 
 UpdateZonk:
     LI      R0, ZONK_CONFIG
+    CI      R14, TYPE_ZONK << 8         ; At rest?
+    JNE     +!update
+    MOVB    @LEVEL_FLAGS, R2
+    SLA     R2, LF_FREEZE_ZONKS
+    JNC     +!update
+    RT                                  ; Frozen: stay there
+!update:
     B       @UpdateFalling
 
 ; =============================================================================

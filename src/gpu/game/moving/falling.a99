@@ -353,6 +353,16 @@ FallingAnimateLanded:
     CLR     @LW_ABOVE(R12)              ; source tile is now truly empty
 !noTransitClear:
 
+    ; Frozen zonks stop here
+    CLR     R0
+    MOVB    @CURRENT_FALL_TYPE, R0
+    CI      R0, TYPE_ZONK << 8
+    JNE     +!notFrozen
+    MOVB    @LEVEL_FLAGS, R0
+    SLA     R0, LF_FREEZE_ZONKS
+    JOC     +!landedDone
+!notFrozen:
+
     ; Check below for next action
     CLR     R0
     MOVB    @LW_BELOW(R12), R0          ; R0 = [BelowTileId:0]
@@ -364,6 +374,7 @@ FallingAnimateLanded:
     ; Below is occupied: handle landing consequences.
     ; Tile renders on the next frame when FallingCheckRest sees state >08.
     CALL    @FallingHandleLanding
+!landedDone:
     RT
 
 !continueGravity:

@@ -57,6 +57,10 @@ updateEnemyTurning:
 
     CALL    @RenderTempTile
 
+    MOVB    @LEVEL_FLAGS, R2
+    SLA     R2, LF_FREEZE_ENEMIES
+    JOC     +!done                      ; frozen, don't animate
+
     ; render it, then...
     MOV     R14, R2                     ; get tileid and state
     SZCB    R2, R2                      ; clear MSB (clear tileId)
@@ -68,6 +72,10 @@ updateEnemyTurning:
     RT
 
 !updateEnemyTurnState:
+    MOVB    @LEVEL_FLAGS, R2
+    SLA     R2, LF_FREEZE_ENEMIES
+    JOC     +!done                      ; frozen, don't move off
+
     MOV     R14, R2                     ; get tileid and state
     SRL     R2, 1                       ; test the LSB and divide by 2
     JOC     +!done                      ; odd state, let's bail
@@ -178,6 +186,12 @@ updateEnemyMoving:
     CALL    @RenderTempTile             ; blank current/destination position
     POP     R3
     POP     R2
+
+    MOVB    @LEVEL_FLAGS, R4
+    SLA     R4, LF_FREEZE_ENEMIES
+    JNC     +!notFrozen                 ; frozen? keep drawing this frame
+    RT
+!notFrozen:
 
     CI      R3, 7
     JNE     +!afterExplTest

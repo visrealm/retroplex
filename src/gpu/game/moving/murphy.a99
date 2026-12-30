@@ -37,6 +37,7 @@ MURPHY_MOVE_TABLE:
     DATA    TILE_LEFT, MURPHY_DIR_LEFT, >FF00 ; facing = set (non-zero)
     DATA    TILE_RIGHT, MURPHY_DIR_RIGHT, >0000 ; facing = clear (zero)
     DATA    TILE_ABOVE, MURPHY_DIR_UP, >0100 ; facing = don't modify
+MURPHY_MOVE_DOWN:
     DATA    TILE_BELOW, MURPHY_DIR_DOWN, >0100 ; facing = don't modify
 
 ; Tiles Murphy can act on. Position in the list decides the action, so keep the
@@ -131,6 +132,23 @@ UpdateMurphy:
     MOVB    @FIRE_PRESSED, R9
     SRL     R9, 12                      ; R9 = 1 if fire is pressed, otherwise 0
 
+    ; Gravity: with nothing below, and no port above to hang from, he can only
+    ; hold on by moving into base. Otherwise he falls
+    CLR     R10
+    MOVB    @LEVEL_FLAGS, R2
+    SLA     R2, LF_GRAVITY
+    JNC     +!notFalling
+    MOV     @LW_BELOW(R12), R2
+    JNE     +!notFalling
+    MOVB    @LW_ABOVE(R12), R2
+    BL      @GetPortDirs
+    SLA     R2, 2                       ; carry = PORT_U
+    JOC     +!notFalling
+    MOV     R9, R9
+    JNE     +!fall
+    SETO    R10                         ; R10 = falling unless he finds base
+!notFalling:
+
     ; Data-driven input check (table order matches input flag layout)
     LI      R5, LEFT_PRESSED            ; Input flags are consecutive bytes
     LI      R6, MURPHY_MOVE_TABLE       ; Table pointer
@@ -146,6 +164,12 @@ UpdateMurphy:
 
     CLR     R0
     MOVB    @LEVEL_WORKING(R1), R0      ; Get tile type in high byte of R0
+
+    MOV     R10, R10
+    JEQ     +!notFalling
+    CI      R0, TYPE_BASE << 8
+    JNE     +!nextDir
+!notFalling:
   .ifne KILL
     LI      R2, MURPHY_KILL_TILES
 !killLoop:
@@ -194,10 +218,7 @@ UpdateMurphy:
     MOV     R4, R4
     JNE     +!nextDir
     MOV     R0, R2
-    SRL     R2, 8
-    CI      R2, TYPE_PORT_4WAY
-    JH      +!nextDir
-    MOVB    @MURPHY_PORT_DIRS - TYPE_RAM_CHIP(R2), R2
+    BL      @GetPortDirs
     MOV     R7, R0
     SLA     R2, R0                      ; carry = this direction's bit
     JNC     +!nextDir
@@ -208,6 +229,9 @@ UpdateMurphy:
     AI      R6, 6                       ; Next table entry (3 words)
     DEC     R7
     JNE     -!checkLoop
+
+    MOV     R10, R10
+    JNE     +!fall
 
     ; Nowhere to go. Holding only fire plants a red disk, by leaning on his own cell
     LI      R0, INPUT_OK << 8
@@ -227,6 +251,15 @@ UpdateMurphy:
     MOV     R0, @PLANT_TIMER
 !idle:
     B       @MurphyIdle
+
+    ; Fall: an ordinary move down
+!fall:
+    CLR     R9
+    LI      R6, MURPHY_MOVE_DOWN
+    MOV     R12, R3
+    AI      R3, TILE_BELOW
+    MOV     R3, R1
+    JMP     +!notInfo
 
 !found:
     CI      R2, MURPHY_ENTER_END
@@ -248,6 +281,7 @@ UpdateMurphy:
     MOV     @INFOTRON_COUNT, R2
     JNE     -!nextDir
     SETO    @LEVEL_COMPLETE
+    CLR     @LEVEL_FLAGS                ; Don't fall away from it
     LI      R2, EXIT_FRAMES
     MOV     R2, @EXIT_COUNTDOWN
     JMP     MurphyIdle
@@ -409,7 +443,18 @@ MurphyMoving:
     LI      R1, TYPE_MURPHY << 8
     MOV     @MURPHY_SOURCE_CELL, R12
     CB      @MURPHY_MARK, @LEVEL_WORKING(R12)
-    JNE     +!sourceDone
+    JEQ     +!clearSource
+
+    ; Leaving a port. If it's a special one, its state is the new level flags
+    MOV     @MURPHY_STEP, R2
+    DEC     R2
+    JEQ     +!sourceDone                ; Not a port
+    MOVB    @STATUS_WORKING(R12), R2
+    JGT     +!sourceDone
+    JEQ     +!sourceDone
+    MOVB    R2, @LEVEL_FLAGS
+    JMP     +!sourceDone
+!clearSource:
     CLR     @LEVEL_WORKING(R12)
 !sourceDone:
 
@@ -456,6 +501,22 @@ MurphyMoving:
     B       @DetonateBigExplosion       ; tail call
 !done:
     RET
+
+; -----------------------------------------------------------------------------
+; GetPortDirs - Which ways Murphy can go through a tile
+; Input:  R2 = tile type (high byte)
+; Output: R2 = PORT_x bits (high byte), 0 if it isn't a port
+; -----------------------------------------------------------------------------
+GetPortDirs:
+    SRL     R2, 8
+    AI      R2, -TYPE_RAM_CHIP
+    CI      R2, TYPE_PORT_4WAY - TYPE_RAM_CHIP
+    JH      +!notPort
+    MOVB    @MURPHY_PORT_DIRS(R2), R2
+    RT
+!notPort:
+    CLR     R2
+    RT
 
 ; -----------------------------------------------------------------------------
 ; Lean - Count down while Murphy leans on the same cell

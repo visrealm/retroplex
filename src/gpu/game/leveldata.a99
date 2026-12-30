@@ -69,6 +69,8 @@ ExpandLevelData:
     SRL     R0, 8
     MOV     R0, @INFOTRON_COUNT
 
+    MOVB    @LEVEL_STAGING + LEVEL_FLAGS_IDX, @LEVEL_FLAGS
+
     ; Initialize explosion system
     CLR     @EXPLOSION_STARTED
     CLR     @SHOULD_KILL_MURPHY
@@ -91,6 +93,7 @@ ExpandLevelData:
 
 !loop:
     MOVB    *R0+, R3                    ; R3 = [TileID:??]
+    JLT     +!specialPort
     SRL     R3, 8                       ; R3 = [00:TileID]
     MOVB    @TILE_BASE_TYPE(R3), R3     ; R3 = [BaseType:TileID]; CC = BaseType
     JNE     +!notMurphy                 ; BaseType != 0: R3 = [BaseType:OrigID], done
@@ -109,6 +112,17 @@ ExpandLevelData:
     DEC     R2
     JNE     -!loop
     RET
+
+    ; Special port with settings: >80 | flags | direction. That byte becomes its
+    ; state, for Murphy to copy to LEVEL_FLAGS when he goes through
+!specialPort:
+    SRL     R3, 8
+    MOV     R3, R5
+    SLA     R5, 8
+    ANDI    R5, >0300
+    AI      R5, TYPE_GRAV_RIGHT << 8
+    SOC     R5, R3
+    JMP     -!notMurphy
 
 ; =============================================================================
 ; TILE_BASE_TYPE - lookup table for tile normalization (42 entries, >00->29)

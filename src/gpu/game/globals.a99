@@ -61,6 +61,13 @@ MURPHY_CELL         BSS 2               ; Murphy's current cell in LEVEL_WORKING
 DISPLAY_COUNTER     BSS 2               ; Frame counter (incremented every frame)
 RANDOM_SEED         BSS 2               ; RNG seed
 
+; Level flags. Same layout as the state byte of a special port. To test one, MOVB
+; it to a register and SLA by LF_xxx to get it in carry
+LEVEL_FLAGS         BSS 2
+LF_GRAVITY          EQU 2               ; >40: Murphy falls
+LF_FREEZE_ZONKS     EQU 3               ; >20
+LF_FREEZE_ENEMIES   EQU 4               ; >10: snik-snaks and electrons
+
 INFOTRON_COUNT      BSS 2               ; Infotron counter
 EXPLOSION_STARTED   BSS 2               ; Non-zero while explosion is active
 SHOULD_KILL_MURPHY  BSS 2               ; Non-zero when Murphy should die
