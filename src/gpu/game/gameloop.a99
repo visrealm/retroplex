@@ -25,6 +25,54 @@ StartGame:
 ; Modifies: R0-R11
 ;
 GameFrame:
+    ; Paused? The screen goes dim, and nothing happens except for the sprite tables
+    ; still taking turns
+    MOVB    @USER_INPUT, R5
+    ANDI    R5, INPUT_PAUSED << 8
+    C       R5, @PAUSED
+    JEQ     +!sameBrightness
+    MOV     R5, @PAUSED
+    LI      R1, PALETTE_SOURCE
+    LI      R2, PALETTE
+!colour:
+    MOV     *R1+, R0
+    MOV     R5, R5
+    JEQ     +!bright
+    SRL     R0, 1                       ; Half of each of red, green and blue
+    ANDI    R0, >0777
+!bright:
+    MOV     R0, *R2+
+    CI      R2, PALETTE + 128
+    JNE     -!colour
+!sameBrightness:
+    MOV     R5, R5
+    JEQ     +!notPaused
+    CALL    @WaitAndSwitchLowerSAT
+    CALL    @WaitAndSwitchUpperSAT
+    JMP     GameFrame
+!notPaused:
+
+    ; Level complete state machine. Checked before death: once Murphy has used
+    ; the exit, a late explosion can't take the level away.
+    MOV     @EXIT_COUNTDOWN, R0
+    JEQ     +!notExiting
+
+    DEC     @EXIT_COUNTDOWN
+    JNE     +!exiting
+    IDLE                                ; countdown reached 0 -> signal BASIC
+
+!exiting:
+    CLR     @LEFT_PRESSED               ; clears LEFT + RIGHT
+    CLR     @UP_PRESSED                 ; clears UP + DOWN
+
+    CI      R0, SHRINK_FRAMES
+    JH      +!skipInput
+    ANDI    R0, 3
+    JNE     +!skipInput
+    CALL    @ShrinkMurphy
+    JMP     +!skipInput
+
+!notExiting:
     ; Murphy death state machine
     MOV     @SHOULD_KILL_MURPHY, R0
     JEQ     +!murphyAlive               ; 0 = alive, normal path
@@ -33,6 +81,8 @@ GameFrame:
     JNE     +!countdown
     LI      R0, 128                     ; init 128-frame countdown
     MOV     R0, @SHOULD_KILL_MURPHY
+    LI      R0, SFX_DEATH << 8
+    CALL    @PlaySound
     JMP     +!skipInput
 
 !countdown:
@@ -42,11 +92,25 @@ GameFrame:
 
 !murphyAlive:
     CALL    @HandleInput
+
+    ; Giving up? Blow him up
+    MOVB    @USER_INPUT, R0
+    ANDI    R0, INPUT_CANCEL << 8
+    JEQ     +!skipInput
+    SETO    @SHOULD_KILL_MURPHY
+    MOV     @MURPHY_CELL, R0
+    CALL    @DetonateBigExplosion
 !skipInput:
 
     ; Update scroll position (must sync with sprite updates)
     CALL    @ScrollToMurphy
     CALL    @SetupScrollContext
+    MOV     @SHOULD_KILL_MURPHY, R0
+    JEQ     +!noShake
+    MOV     @EXPLOSION_STARTED, R0
+    JEQ     +!noShake
+    CALL    @ShakeScreen
+!noShake:
 
     ; Only process enemies every other frame
     ; On skip frames, SAT data AND scroll persist from previous frame
@@ -60,6 +124,7 @@ GameFrame:
     INC     @FRAME_COUNTER
 
     CALL    @UpdateExplosionTimers
+    CALL    @UpdatePlantedDisk
     CALL    @GenerateMovingObjectList
     CALL    @InitSATFrameBuffers
     MOV     @SHOULD_KILL_MURPHY, R0     ; skip Murphy update when dead

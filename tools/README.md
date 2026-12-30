@@ -6,6 +6,11 @@ Utility scripts used by the RetroPLEX build pipeline and asset authoring workflo
 - `bin2cvb.py` - convert binary blobs to CVBasic `DATA BYTE` declarations.
 - `bmpfont2cvb.py` - convert a bitmap font PNG into a CVBasic `DATA BYTE` block.
 - `levels_dat_to_bas.py` - convert a Supaplex `LEVELS.DAT` file into a CVBasic source that the pletter pipeline can compress.
+- `panel_to_bas.py` - convert the status panel, `res/panel_128.png`.
+- `slurp_to_bas.py` - convert the slurp animation, `res/slurp.png`.
+- `menu_to_bas.py` - convert the menu, `res/menu.png`.
+- `help_to_bas.py` - convert the help screen's layout, `res/help.txt`.
+- `midi_to_music.py` - convert `res/music.mid` to CVBasic `MUSIC` statements.
 - `a99lint.py` - lightweight linter for TMS9900 (`.a99`) assembly.
 - `cvblint.py` - lightweight linter for CVBasic (`.bas`) sources.
 

@@ -2,6 +2,8 @@
 ' if the tile isn't a simple tile (filpped or palett or subtile change, its $80 will be set)
 ' the remaining 7 bits becomes an index into the advanced tile attributes table
 ' followed by tile attributes (color table value)
+' ports have attribute bit 7 set so Murphy passes behind them
+' (for [*] tiles, only in the advanced table - here it would corrupt the index)
 tileMap:
   DATA BYTE $81, $00 ' 0 - Empty [*]
   DATA BYTE $31, $04 ' 1 - Zonk
@@ -12,21 +14,21 @@ tileMap:
   DATA BYTE $06, $04 ' 6 - Wall
   DATA BYTE $07, $04 ' 7 - Exit
   DATA BYTE $30, $06 ' 8 - Floppy - Orange
-  DATA BYTE $05, $04 ' 9 - Port - Right
-  DATA BYTE $03, $04 ' 10 - Port - Down
+  DATA BYTE $05, $84 ' 9 - Port - Right
+  DATA BYTE $03, $84 ' 10 - Port - Down
   DATA BYTE $82, $04 ' 11 - Port - Left [*]
   DATA BYTE $83, $04 ' 12 - Port - Up [*]
-  DATA BYTE $05, $04 ' 13 - Gravity port - Right
-  DATA BYTE $03, $04 ' 14 - Gravity port - Down
+  DATA BYTE $05, $84 ' 13 - Gravity port - Right
+  DATA BYTE $03, $84 ' 14 - Gravity port - Down
   DATA BYTE $84, $04 ' 15 - Gravity port - Left [*]
   DATA BYTE $85, $04 ' 16 - Gravity port - Up [*]
   DATA BYTE $35, $00 ' 17 - Snik snak
-  DATA BYTE $86, $04 ' 18 - Floppy - Yellow [*]
+  DATA BYTE $30, $0E ' 18 - Floppy - Yellow (orange patterns, palette 7)
   DATA BYTE $8F, $04 ' 19 - Terminal [*]
   DATA BYTE $87, $04 ' 20 - Floppy - Red [*]
   DATA BYTE $88, $02 ' 21 - Port - Two-way vertical [*]
   DATA BYTE $89, $02 ' 22 - Port - Two-way horizontal [*]
-  DATA BYTE $04, $04 ' 23 - Port - 4-way
+  DATA BYTE $04, $84 ' 23 - Port - 4-way
   DATA BYTE $2F, $08 ' 24 - Electron
   DATA BYTE $02, $02 ' 25 - Bug
   DATA BYTE $22, $04 ' 26 - RAM chip - Left
@@ -66,20 +68,21 @@ tileMap:
   DATA BYTE $0C, $04 ' 60 - Explode 4
   DATA BYTE $0D, $04 ' 61 - Explode 5
   DATA BYTE $0E, $04 ' 62 - Explode 6
+  DATA BYTE $97, $04 ' 63 - Terminal, used [*]
 
   ' for complex tiles, this map contains the four tile indices and their attributes
   ' format:  TL, TLA,  TR, TRA,  BL, BLA,  BR, BRA
 advancedTileMap:
-  DATA BYTE $00, $00, $00, $00, $00, $00, $00, $00 '  - DYNAMIC BUFFER
+  DATA BYTE $FC, $FE, $FD, $FF, $00, $00, $00, $00 '  - DYNAMIC BUFFER (slurping)
   DATA BYTE $00, $00, $00, $00, $00, $00, $00, $00 ' 0 - Empty
-  DATA BYTE $16, $14, $17, $15, $44, $44, $44, $44 ' 11 - Port - Left
-  DATA BYTE $0D, $0F, $0C, $0E, $24, $24, $24, $24 ' 12 - Port - Up
-  DATA BYTE $16, $14, $17, $15, $44, $44, $44, $44 ' 15 - Gravity port - Left
-  DATA BYTE $0D, $0F, $0C, $0E, $24, $24, $24, $24 ' 16 - Gravity port - Up
-  DATA BYTE $A0, $A1, $C1, $C3, $06, $06, $06, $06 ' 18 - Floppy - Yellow
+  DATA BYTE $16, $14, $17, $15, $C4, $C4, $C4, $C4 ' 11 - Port - Left
+  DATA BYTE $0D, $0F, $0C, $0E, $A4, $A4, $A4, $A4 ' 12 - Port - Up
+  DATA BYTE $16, $14, $17, $15, $C4, $C4, $C4, $C4 ' 15 - Gravity port - Left
+  DATA BYTE $0D, $0F, $0C, $0E, $A4, $A4, $A4, $A4 ' 16 - Gravity port - Up
+  DATA BYTE $A2, $A3, $C1, $C3, $86, $86, $86, $86 '  - Floppy - Red, planted (Murphy passes behind it)
   DATA BYTE $A2, $A3, $C1, $C3, $06, $06, $06, $06 ' 20 - Floppy - Red
-  DATA BYTE $0D, $0F, $0D, $0F, $24, $24, $04, $04 ' 21 - Port - Two-way vertical
-  DATA BYTE $16, $16, $17, $17, $44, $04, $44, $04 ' 22 - Port - Two-way horizontal
+  DATA BYTE $0D, $0F, $0D, $0F, $A4, $A4, $84, $84 ' 21 - Port - Two-way vertical
+  DATA BYTE $16, $16, $17, $17, $C4, $84, $C4, $84 ' 22 - Port - Two-way horizontal
   DATA BYTE $60, $62, $61, $63, $04, $04, $04, $04 ' 31 - Hardware (decoration)
   DATA BYTE $03, $03, $03, $03, $04, $04, $04, $04 ' 41 - Border - Horizontal
   DATA BYTE $02, $02, $02, $02, $04, $04, $04, $04 ' 42 - Border - Vertical
@@ -93,3 +96,4 @@ advancedTileMap:
   DATA BYTE $DA, $D8, $DB, $D9, $40, $40, $40, $40 ' 50 - Snik Snak - UR
   DATA BYTE $CA, $C8, $CB, $C9, $44, $44, $44, $44 ' 52 - Zonk - HL
   DATA BYTE $BA, $B8, $BB, $B9, $40, $40, $40, $40 ' 55 - Murphy (right)
+  DATA BYTE $68, $6A, $69, $77, $04, $04, $04, $04 ' 63 - Terminal, used (the CPU makes these. see terminalNext)

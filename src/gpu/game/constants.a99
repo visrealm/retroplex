@@ -30,9 +30,21 @@ SAT_LOWER           EQU >2780           ; Lower screen sprites (scanlines 84+)
 LEVEL_MAP           EQU >2300           ; Tile mapping data (tile ID -> pattern)
 ADV_TILE_MAP        EQU >2B00           ; Advanced tile map (8 bytes per entry)
 
+; What Murphy eats from next door disappears into four spare patterns, updated
+; every frame. Each frame has 3 x 32 bytes of patterns and 4 of attributes
+SLURP_PATTERN       EQU 252 * 8
+SLURP_FRAMES        EQU >A000           ; Source, 7 frames each:
+SLURP_BASE          EQU SLURP_FRAMES
+SLURP_INFOTRON      EQU SLURP_FRAMES + 700
+SLURP_DISK_RED      EQU SLURP_FRAMES + 1400
+
 ; Graphics data
 BITMAP_ADDR         EQU >1800           ; Bottom panel bitmap
 BMP_FONT_ADDR       EQU >1E00           ; Bitmap font patterns
+
+; The palette, and the copy of it which it's faded from
+PALETTE             EQU >5000
+PALETTE_SOURCE      EQU >2F80
 
 ; VDP register access
 VREG                EQU >6000           ; F18A VDP register port
@@ -54,8 +66,8 @@ SRC_W_WORKING       EQU 128             ; Working row stride (60 tiles + 4 pad, 
 SRC_H               EQU 24              ; Level height including border
 
 LEVEL_NUM_IDX       EQU 0
-LEVEL_GRAV_IDX      EQU LEVEL_NUM_IDX + 1
-LEVEL_FRZ_ZONKS_IDX EQU LEVEL_GRAV_IDX + 1
+LEVEL_FLAGS_IDX     EQU LEVEL_NUM_IDX + 1
+LEVEL_FRZ_ZONKS_IDX EQU LEVEL_FLAGS_IDX + 1
 LEVEL_INFOTRONS_IDX EQU LEVEL_FRZ_ZONKS_IDX + 1
 LEVEL_GRAVPORTS_IDX EQU LEVEL_INFOTRONS_IDX + 1
 LEVEL_DATA_IDX      EQU LEVEL_GRAVPORTS_IDX + 1
@@ -126,8 +138,12 @@ BMP_TEXT_LEN        EQU >2F0A           ; Text length
 BMP_TEXT_COLOR      EQU >2F0B           ; Text color
 
 USER_INPUT          EQU >2F10           ; User input
-MURPHY_TILE_INDEX   EQU >2F12           ; Murphy animation frame (CPU reads for pattern update)
+MURPHY_TILE_INDEX   EQU >2F12           ; Murphy pattern to show, from murphy.bas (CPU uploads it when it changes)
 MURPHY_MOVE_STATE   EQU >2F14           ; Movement state: direction*8 + frame (0 = idle)
+LEVEL_COMPLETE      EQU >2F16           ; Non-zero once Murphy has used the exit (CPU reads after GPU halts)
+SOUND_EFFECT        EQU >2F18           ; Sound effect to play, SFX_xxx (CPU clears it)
+LEVEL_SECONDS       EQU >2F1A           ; How long the level has taken (CPU reads after GPU halts)
+TERMINAL_USED       EQU >2F1C           ; Non-zero once one has been used (CPU speeds them all up)
 
 ; =============================================================================
 ; INPUT FLAGS
@@ -138,6 +154,7 @@ INPUT_LEFT          EQU 1 << 2
 INPUT_RIGHT         EQU 1 << 3
 INPUT_OK            EQU 1 << 4
 INPUT_CANCEL        EQU 1 << 5
+INPUT_PAUSED        EQU 1 << 6          ; For as long as the game is paused
 
 ; =============================================================================
 ; TILE TYPES
@@ -161,6 +178,7 @@ TYPE_GRAV_LEFT      EQU >0F
 TYPE_GRAV_UP        EQU >10
 TYPE_SNIK_SNAK      EQU >11
 TYPE_DISK_YELLOW    EQU >12
+TILE_TERMINAL_USED  EQU 63              ; In tilemap.bas. Not a type, just how it looks
 TYPE_TERMINAL       EQU >13
 TYPE_DISK_RED       EQU >14
 TYPE_PORT_VERT      EQU >15
@@ -170,7 +188,12 @@ TYPE_ELECTRON       EQU >18
 TYPE_BUG            EQU >19
 TYPE_EXPLOSION      EQU >1F
 
+TILE_ATTR_SLURP     EQU >8000           ; Advanced tile 0 is ours to change
 TILE_ATTR_BLANK     EQU >8100
+TILE_ATTR_PLANTED   EQU >8600           ; Red disk, in front of Murphy
+
+MARKER_LEAVING      EQU >CCCC           ; Cell Murphy is moving out of, or eating from next door
+STATE_PUSHED        EQU >80             ; State of an object while Murphy is moving it
 
 ; =============================================================================
 ; TIME DISPLAY
@@ -183,6 +206,9 @@ TIME_Y              EQU 3               ; Time display Y position
 
 INFO_X              EQU 114 << 8        ; Infotron display X position
 INFO_Y              EQU 14              ; Infotron display Y position
+DISKS_X             EQU 118 << 8        ; Red disk count, which goes in the same box
+DISKS_BOX           EQU BITMAP_ADDR + ((INFO_Y - 1) * 64) + (110 / 2)
+DISKS_FRAMES        EQU 120             ; Frames it is there for
 
 ; =============================================================================
 ; DEBUG / DEVELOPMENT
@@ -195,6 +221,30 @@ SHOW_PROCESSING     EQU 0               ; Set to 1 to visualize processing
 ; =============================================================================
 
 KILL                EQU 1               ; Set to 1 to enable Murphy-enemy explosion
+PUSH_FRAMES         EQU 8               ; Frames Murphy leans on an object before it moves
+; The original's 64, 32 and 38 frames, but those are at 35 per second
+PLANT_FRAMES        EQU 110             ; Frames fire is held to plant a red disk
+PLANT_WORRY_FRAMES  EQU 55              ; ...the last of which Murphy looks worried
+SHAKE_MASK          EQU 1               ; Pixels to shake by when Murphy blows up
+PLANT_FUSE_FRAMES   EQU 65              ; Frames before a planted disk detonates
+EXIT_FRAMES         EQU 48              ; Frames the level keeps running after Murphy uses the exit
+MURPHY_IDLE_FRAMES  EQU 16              ; Frames before an idle Murphy turns to face us
+MURPHY_SLEEP_FRAMES EQU 6488            ; ...and before he nods off. He yawns before that (see MURPHY_YAWN_TIMES)
+SHRINK_FRAMES       EQU 32              ; ...the last of which he spends shrinking away
+
+; =============================================================================
+; SOUND EFFECTS
+; =============================================================================
+
+; In order of priority. The CPU plays them, see sound.bas
+SFX_BASE            EQU 1
+SFX_PUSH            EQU 2
+SFX_FALL            EQU 3
+SFX_BUG             EQU 4
+SFX_INFOTRON        EQU 5
+SFX_EXPLOSION       EQU 6
+SFX_DEATH           EQU 7               ; this and the exit stop the music
+SFX_EXIT            EQU 8
 
 ; =============================================================================
 ; EXPLOSION TIMER QUEUE

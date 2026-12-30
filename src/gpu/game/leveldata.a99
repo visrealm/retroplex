@@ -69,9 +69,21 @@ ExpandLevelData:
     SRL     R0, 8
     MOV     R0, @INFOTRON_COUNT
 
+    MOVB    @LEVEL_STAGING + LEVEL_FLAGS_IDX, @LEVEL_FLAGS
+
     ; Initialize explosion system
     CLR     @EXPLOSION_STARTED
     CLR     @SHOULD_KILL_MURPHY
+    CLR     @EXIT_COUNTDOWN
+    CLR     @LEVEL_COMPLETE
+    CLR     @SOUND_EFFECT
+    CLR     @TERMINAL_USED
+    CLR     @PUSH_SPRITES
+    CLR     @MURPHY_IDLE_TIME
+    CLR     @PAUSED
+    CLR     @RED_DISKS
+    CLR     @DISKS_TIMER
+    CLR     @PLANT_CELL
     CLR     @EXPL_TIMER_HEAD
     CLR     @EXPL_TIMER_TAIL
 
@@ -86,6 +98,7 @@ ExpandLevelData:
 
 !loop:
     MOVB    *R0+, R3                    ; R3 = [TileID:??]
+    JLT     +!specialPort
     SRL     R3, 8                       ; R3 = [00:TileID]
     MOVB    @TILE_BASE_TYPE(R3), R3     ; R3 = [BaseType:TileID]; CC = BaseType
     JNE     +!notMurphy                 ; BaseType != 0: R3 = [BaseType:OrigID], done
@@ -105,6 +118,17 @@ ExpandLevelData:
     JNE     -!loop
     RET
 
+    ; Special port with settings: >80 | flags | direction. That byte becomes its
+    ; state, for Murphy to copy to LEVEL_FLAGS when he goes through
+!specialPort:
+    SRL     R3, 8
+    MOV     R3, R5
+    SLA     R5, 8
+    ANDI    R5, >0300
+    AI      R5, TYPE_GRAV_RIGHT << 8
+    SOC     R5, R3
+    JMP     -!notMurphy
+
 ; =============================================================================
 ; TILE_BASE_TYPE - lookup table for tile normalization (42 entries, >00->29)
 ; >00 = no conversion (normal tile); non-zero = base type to normalize to
@@ -114,10 +138,10 @@ TILE_BASE_TYPE:
     BYTE    >00, >00, >00, >00, >00     ; >00-$04: no conversion
     BYTE    TYPE_RAM_CHIP               ; >05 TYPE_RAM_CHIP (self)
     BYTE    TYPE_WALL                   ; >06 TYPE_WALL (self)
-    BYTE    >00, >00, >00, >00, >00     ; >07-$19: no conversion
-    BYTE    >00, >00, >00, >00, >00
-    BYTE    >00, >00, >00, >00, >00
-    BYTE    >00, >00, >00, >00
+    BYTE    >00, >00, >00, >00, >00, >00 ; >07-$12: no conversion
+    BYTE    >00, >00, >00, >00, >00, >00
+    BYTE    TYPE_TERMINAL               ; >13 TYPE_TERMINAL (self)
+    BYTE    >00, >00, >00, >00, >00, >00 ; >14-$19: no conversion
     BYTE    TYPE_RAM_CHIP, TYPE_RAM_CHIP ; >1A,>1B chip variants
     BYTE    TYPE_WALL, TYPE_WALL, TYPE_WALL, TYPE_WALL, TYPE_WALL ; >1C-$25 hardware variants
     BYTE    TYPE_WALL, TYPE_WALL, TYPE_WALL, TYPE_WALL, TYPE_WALL

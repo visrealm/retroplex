@@ -697,10 +697,10 @@ def main():
         print(f"Generating 16KB bank version: {output16k.name}")
         writeBankedBas(inputBas, output16k, compressedBlocks, sourceSizes, bank0_labels, 16384 - 48, "16KB", start_bank)
 
-        # Generate 32KB version (flat/non-banked targets consume the b0 file directly)
-        output32k = outputBasPath.parent / f"{outputBasPath.stem}_32k.bas"
-        print(f"Generating 32KB bank version: {output32k.name}")
-        writeBankedBas(inputBas, output32k, compressedBlocks, sourceSizes, bank0_labels, 32768 - 48, "32KB", start_bank)
+        # Generate the NABU version. This much holds the names and 45 levels (flat/non-banked targets consume the b0 file directly)
+        outputNabu = outputBasPath.parent / f"{outputBasPath.stem}_nabu.bas"
+        print(f"Generating NABU version: {outputNabu.name}")
+        writeBankedBas(inputBas, outputNabu, compressedBlocks, sourceSizes, bank0_labels, 35 * 512, "17.5KB", start_bank)
     else:
         # Non-banked mode - original behavior
         # Determine final output path

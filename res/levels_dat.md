@@ -33,8 +33,8 @@ Freeware DOS puzzle game **Supaplex** stores all levels in a single `levels.dat`
 | Hex | Name | Description |
 | --- | --- | --- |
 | 00 | Empty |  |
-| 01 | Base |  |
-| 02 | Zonk | Falls down; rolls sideways if stacked on zonks/infotrons/RAM chips when possible |
+| 01 | Zonk | Falls down; rolls sideways if stacked on zonks/infotrons/RAM chips when possible |
+| 02 | Base |  |
 | 03 | Murphy | Player start |
 | 04 | Infotron |  |
 | 05 | RAM chip - Chip |  |

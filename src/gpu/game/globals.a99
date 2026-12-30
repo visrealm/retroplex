@@ -34,6 +34,7 @@ LAST_SCROLL_TILE_Y  BSS 2               ; Previous frame's tile Y
 
 ; Process list prevents double-processing when objects move down/right
 PROCESS_LIST        BSS 1024            ; Array of 512 word entries (offset + function)
+PROCESS_LIST_LAST   EQU PROCESS_LIST + 1022 ; Last entry, kept for the end marker
 
 ; Current enemy being processed
 CURRENT_ENEMY_ID    BSS 2               ; Enemy type ID
@@ -42,7 +43,7 @@ CURRENT_SPRITE_FN   BSS 2               ; Sprite function ptr (GetSnikSpriteData
 
 ; Current falling object being processed
 CURRENT_FALL_TYPE   BSS 2               ; high byte = TYPE_x, low byte = flags (FLAG_CAN_ROLL)
-CURRENT_FALL_SPRFN  BSS 2               ; Sprite function pointer
+CURRENT_FALL_SPRITES BSS 2              ; Its rolling sprites (see DrawObject)
 
 ; =============================================================================
 ; SPRITE SYSTEM
@@ -60,9 +61,17 @@ MURPHY_CELL         BSS 2               ; Murphy's current cell in LEVEL_WORKING
 DISPLAY_COUNTER     BSS 2               ; Frame counter (incremented every frame)
 RANDOM_SEED         BSS 2               ; RNG seed
 
+; Level flags. Same layout as the state byte of a special port. To test one, MOVB
+; it to a register and SLA by LF_xxx to get it in carry
+LEVEL_FLAGS         BSS 2
+LF_GRAVITY          EQU 2               ; >40: Murphy falls
+LF_FREEZE_ZONKS     EQU 3               ; >20
+LF_FREEZE_ENEMIES   EQU 4               ; >10: snik-snaks and electrons
+
 INFOTRON_COUNT      BSS 2               ; Infotron counter
 EXPLOSION_STARTED   BSS 2               ; Non-zero while explosion is active
 SHOULD_KILL_MURPHY  BSS 2               ; Non-zero when Murphy should die
+EXIT_COUNTDOWN      BSS 2               ; Frames until the level ends (0 = exit not used)
 
 ; Explosion timer circular queue (saves 1.5KB vs full tile array)
 EXPL_TIMER_HEAD     BSS 2               ; Circular queue head index (0-15)
@@ -73,6 +82,18 @@ LEFT_PRESSED        BSS 1               ; left direction pressed
 RIGHT_PRESSED       BSS 1               ; right direction pressed
 UP_PRESSED          BSS 1               ; up direction pressed
 DOWN_PRESSED        BSS 1               ; down direction pressed
+FIRE_PRESSED        BSS 2               ; fire pressed (first byte)
 FACING_LEFT         BSS 1               ; murphy face direction
                     BSS 1               ; padding for word alignment
 MURPHY_SOURCE_CELL  BSS 2               ; Cell Murphy is moving FROM
+MURPHY_STEP         BSS 2               ; Animation frames per game frame (2 = in a port)
+RED_DISKS           BSS 2               ; Red disks Murphy is carrying
+PLANT_CELL          BSS 2               ; Where one has been planted (0 = none)
+PLANT_TIMER         BSS 2               ; Frames until it detonates
+SLURP_FRAME         BSS 2               ; Next frame of what he's eating from next door (0 = none)
+PUSH_CELL           BSS 2               ; Object Murphy is leaning on (0 = none). His own cell = planting
+PUSH_DELAY          BSS 2               ; Frames left until it moves
+PUSH_DEST           BSS 2               ; Cell the moving object is going to
+PUSH_SPRITES        BSS 2               ; Its rolling sprites (0 = nothing moving)
+MURPHY_IDLE_TIME    BSS 2               ; Frames since Murphy last did anything
+PAUSED              BSS 2               ; INPUT_PAUSED (first byte) if we're paused

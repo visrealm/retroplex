@@ -239,8 +239,20 @@ DoExplosionPattern:
     MOV     R0, R3
     MOV     R1, @LEVEL_WORKING(R3)      ; write explosion tile to center
 
-    ; Play sound - tail call
-    B       @PlayExplosionSound          ; PlayExplosionSound will RET to our caller
+    LI      R0, SFX_EXPLOSION << 8      ; fall through
+
+; -----------------------------------------------------------------------------
+; PlaySound - Ask the CPU for a sound effect. If there are several in a frame, the
+; most important one wins
+; Input:  R0 = SFX_xxx (high byte)
+; Modifies: none
+; -----------------------------------------------------------------------------
+PlaySound:
+    CB      R0, @SOUND_EFFECT
+    JLE     +!done
+    MOVB    R0, @SOUND_EFFECT
+!done:
+    RET
 
 ; =============================================================================
 ; DETONATE BIG EXPLOSION TILE
@@ -413,6 +425,9 @@ AddExplosionTimer:
     ; Queue full - evict oldest (head) entry to make room, then add new entry
     PUSH    R0                          ; save new position
     PUSH    R1                          ; save new timer value
+    PUSH    R6                          ; the explosion adding this entry is still
+    PUSH    R7                          ; looping in DoExplosionPattern, and the
+    PUSH    R8                          ; one below would overwrite its state
 
     ; Load head entry
     MOV     @EXPL_TIMER_HEAD, R2
@@ -439,14 +454,13 @@ AddExplosionTimer:
     CALL    @DetonateBigExplosion       ; R0 = evicted position
 
 !evictDone:
+    POP     R8
+    POP     R7
+    POP     R6
     ; Restore new entry params and retry (pool now has a free slot)
     POP     R1
     POP     R0
     JMP     AddExplosionTimer           ; retry - pool has room now
-
-; Play explosion sound (stub)
-PlayExplosionSound:
-    RET
 
 ; =============================================================================
 ; EXPLOSION ANIMATION FRAME DATA

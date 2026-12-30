@@ -10,37 +10,23 @@
 ; https://github.com/visrealm/retroplex
 ;
 
+; Bits to clear to leave just the one for each flag, in LEFT_PRESSED order
+INPUT_MASKS:
+    BYTE    >FF - INPUT_LEFT
+    BYTE    >FF - INPUT_RIGHT
+    BYTE    >FF - INPUT_UP
+    BYTE    >FF - INPUT_DOWN
+    BYTE    >FF - INPUT_OK
+    EVEN
+
 HandleInput:
-    ; TODO: could check if @USER_INPUT is zero and bail..
-    CLR     @LEFT_PRESSED
-    CLR     @UP_PRESSED
     MOVB    @USER_INPUT, R0
-    LI      R1, INPUT_UP << 8
-    SZCB    R0, R1
-    JNE     +!afterUp
-    ;DECT    @SCROLL_Y
-    SOCB    R0, @UP_PRESSED
-!afterUp:
-
-    LI      R1, INPUT_DOWN << 8
-    SZCB    R0, R1
-    JNE     +!afterDown
-    ;INCT    @SCROLL_Y
-    SOCB    R0, @DOWN_PRESSED
-!afterDown:
-
-    LI      R1, INPUT_LEFT << 8
-    SZCB    R0, R1
-    JNE     +!afterLeft
-    ;DECT    @SCROLL_X
-    SOCB    R0, @LEFT_PRESSED
-!afterLeft:
-
-    LI      R1, INPUT_RIGHT << 8
-    SZCB    R0, R1
-    JNE     +!afterRight
-    ;INCT    @SCROLL_X
-    SOCB    R0, @RIGHT_PRESSED
-!afterRight:
-
+    LI      R1, LEFT_PRESSED
+    LI      R2, INPUT_MASKS
+!loop:
+    MOVB    R0, R3
+    SZCB    *R2+, R3
+    MOVB    R3, *R1+                    ; Non-zero if pressed
+    CI      R1, FIRE_PRESSED + 1
+    JNE     -!loop
     RET

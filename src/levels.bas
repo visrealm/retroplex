@@ -12,30 +12,37 @@
 
 LEVEL = 1
 PAGE = 0
-CONST MAXPAGE                   = (LEVEL_COUNT - 1) / 24
+CONST MAXPAGE                   = (LEVEL_COUNT - 1) / MENU_ROWS
+CONST #VDP_TITLES               = $3000
 
 levelSelect: PROCEDURE
 
 
   ' generate list
   ' to get level names, ...
-  DEFINE VRAM PLETTER $2800, 0, levelTitlesPletter
+  BANKSEL(levelsdatBanks(0))
+  DEFINE VRAM PLETTER #VDP_TITLES, 0, levelTitlesPletter
+  BANKSEL(1)
 
+  GOSUB menuInit
   GOSUB renderLevelPage
 
   VDP_ENABLE_INT
+  GOSUB soundSelector
+  GOSUB menuShow
+  GOSUB waitForRelease
 
-  SCR_IDX = 0
+  ' SCR_IDX and PAGE persist, so we come back to the level we just played
   WHILE $FF
     WAIT
     GOSUB updateNavInput
 
     IF NAV(NAV_DOWN) THEN
-      IF SCR_IDX = 23 THEN
+      IF SCR_IDX = MENU_ROWS - 1 THEN
         GOSUB nextPage
-        IF PAGE = MAXPAGE THEN SCR_IDX =((LEVEL_COUNT - 1) % 24)
+        IF PAGE = MAXPAGE THEN SCR_IDX =((LEVEL_COUNT - 1) % MENU_ROWS)
       ELSE
-        IF PAGE < MAXPAGE OR SCR_IDX <((LEVEL_COUNT - 1) % 24) THEN
+        IF PAGE < MAXPAGE OR SCR_IDX <((LEVEL_COUNT - 1) % MENU_ROWS) THEN
           SCR_IDX = SCR_IDX + 1
         END IF
       END IF
@@ -60,49 +67,50 @@ levelSelect: PROCEDURE
     END IF
 
     IF NAV(NAV_OK) THEN
-      EXIT WHILE
+      GOSUB confirmFire
+      IF NAV(NAV_OK) THEN EXIT WHILE
     END IF
 
-    PRINT AT XY(0, SCR_IDX - 1), " "
-    PRINT AT XY(0, SCR_IDX + 1), " "
-    PRINT AT XY(31, SCR_IDX - 1), " "
-    PRINT AT XY(31, SCR_IDX + 1), " "
-    PRINT AT XY(0, SCR_IDX), ">"
-    PRINT AT XY(31, SCR_IDX), "<"
+    GOSUB menuUpdate
 
-    FOR I = 0 TO 4
-      WAIT
-      GOSUB updateNavInput
-      IF g_nav = NAV_NONE THEN EXIT FOR
-    NEXT I
+    ' The debounce is for the direction keys, which repeat while held. Only after one
+    ' we've acted on. A tap which begins and ends in here is lost. Enter is a
+    ' single-frame pulse, so we need to test it in here too.
+    IF g_nav THEN
+      FOR I = 0 TO 4
+        WAIT
+        GOSUB updateNavInput
+        IF NAV(NAV_OK) THEN EXIT FOR
+        IF g_nav = NAV_NONE THEN EXIT FOR
+      NEXT I
+    END IF
+
+    ' g_nav still holds whatever broke the loop above, so the press survives.
+    IF NAV(NAV_OK) THEN
+      GOSUB confirmFire
+      IF NAV(NAV_OK) THEN EXIT WHILE
+    END IF
   WEND
 
-  LEVEL =(PAGE * 24) + SCR_IDX + 1
-  #TITLEADDR = $2800 + 1 +((LEVEL - 1) * 23)
+  LEVEL = PAGE * MENU_ROWS + SCR_IDX + 1
+  GOSUB levelTitleAddr
   DEFINE VRAM READ #TITLEADDR, 23, VARPTR rowBuffer(0)
 
 
 END
 
-renderLevelPage: PROCEDURE
-  LMIN = PAGE * 24 + 1
-  LMAX =(PAGE + 1) * 24
-  IF LMAX > LEVEL_COUNT THEN LMAX = LEVEL_COUNT
+' LEVEL is 1-based, so it is also the zero-based index of the level after it
+selectNextLevel: PROCEDURE
+  IF LEVEL < LEVEL_COUNT THEN
+    PAGE = LEVEL / MENU_ROWS
+    SCR_IDX = LEVEL % MENU_ROWS
+  END IF
+END
 
-  #TITLEADDR = $2800 + 1 +((LMIN - 1) * 23)
-  FILL_BUFFER(" ")
-  FOR Y = 0 TO 23
-    DEFINE VRAM $1800 + XY(0, Y), 32, VARPTR rowBuffer(0)
-  NEXT Y
-
-  I = 0
-  FOR LEVEL = LMIN TO LMAX
-    DEFINE VRAM READ #TITLEADDR, 23, VARPTR rowBuffer(0)
-    PRINT AT XY(2, I), <3> LEVEL
-    DEFINE VRAM $1800 + XY(7, I), 23, VARPTR rowBuffer(0)
-    #TITLEADDR = #TITLEADDR + 23
-    I = I + 1
-  NEXT LEVEL
+' where the title of LEVEL is
+levelTitleAddr: PROCEDURE
+  #TITLEADDR = LEVEL - 1
+  #TITLEADDR = #TITLEADDR * 23 + #VDP_TITLES + 1
 END
 
 prevPage: PROCEDURE

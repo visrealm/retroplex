@@ -13,15 +13,27 @@
 #if TI994A
   CONST BANK_SIZE                 = 8
   CONST BANK8                     = 1
+  CONST MUSIC_BANK                = 8
+  CONST MENU_BANK                 = 9
 #elif COLECOVISION
+  CONST TWO_BUTTONS               = 1 ' always. see input.bas
   CONST BANK_SIZE                 = 16
+  CONST MUSIC_BANK                = 5
+  CONST MENU_BANK                 = 5
 #elif MSX
   CONST BANK_SIZE                 = 16
+  CONST MUSIC_BANK                = 5
+  CONST MENU_BANK                 = 5
 #elif SG1000
+  CONST TWO_BUTTONS               = 1
   CONST BANK_SIZE                 = 16
+  CONST MUSIC_BANK                = 5
+  CONST MENU_BANK                 = 5
 #elif NABU
   CONST BANK_SIZE                 = 0
-  CONST LEVEL_COUNT               = 83
+  CONST MUSIC_BANK                = 0
+  CONST MENU_BANK                 = 0
+  CONST LEVEL_COUNT               = 45 ' what fits below the stack at $E000. see leveldata.bas
 #else
   CONST BANK_SIZE                 = 0
 #endif
@@ -29,6 +41,8 @@
 #if NOT LEVEL_COUNT
   CONST LEVEL_COUNT               = 111
 #endif
+
+CONST MENU_ROWS                   = 15
 
 #if BANK_SIZE
 BANK ROM 128

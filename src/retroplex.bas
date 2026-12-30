@@ -28,6 +28,8 @@ CONST #BITMAP_FONT_ADDR         = $1E00
 CONST #TILE_MAPPING_ADDR        = $2300
 CONST #TILE_MAP_ADV_ADDR        = $2B00
 CONST #LEVEL_STAGING_ADDR       = $1800 ' Temporary staging for 1-byte level data
+CONST #SLURP_ADDR               = $A000 ' Frames of things being slurped
+CONST #TILE_CACHE               = $D400 ' The patterns for $0000 to $17FF
 CONST #LEVEL_WORKING_ADDR       = $9000 ' GPU expands to 2-byte tiles here
 
 CONST #BMP_X                    = $2F06
@@ -38,8 +40,13 @@ CONST #BMP_TEXT_COLOR           = $2F0B
 CONST #VDP_TIME_TEXT            = $2F0C ' 8 bytes   dirty|hh|mm|ss
 
 CONST #VDP_USER_INPUT           = $2F10
+CONST #VDP_MURPHY_PATT          = $2F12 ' which of Murphy's patterns the GPU wants
+CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the exit
+CONST #VDP_LEVEL_SECONDS        = $2F1A ' 2 bytes. how long the level has taken
+CONST #VDP_TERMINAL_USED        = $2F1C
+CONST #VDP_SFX                  = $2F18 ' set by the GPU to play a sound effect
 
-CONST #GPU_START_ADDR           = $B400
+CONST #GPU_START_ADDR           = $B400 ' 8K, up to the tile cache
 CONST #GPU_LOAD_LEVEL           = #GPU_START_ADDR
 CONST #GPU_UPDATE_SCROLL        = #GPU_START_ADDR + 4
 CONST #GPU_RENDER_TEXT          = #GPU_START_ADDR + 8
@@ -52,8 +59,21 @@ include "vdp-utils.bas"
 include "vdp-dma.bas"
 include "input.bas"
 
+ON FRAME GOSUB sfxFrame
+
+DIM tilesLoaded
+
+' frames between the lines on the terminals' screens, less one. fast once one has been used
+CONST TERMINAL_SLOW             = $1F
+CONST TERMINAL_FAST             = $07 ' never on the same frame as the electrons
+DIM terminalRate
+DIM terminalFrame
+
+DIM saveChanged ' there is a new best time to save
+
 main: PROCEDURE
   vdpR1Flags = $02
+  GOSUB inputInit
 
   ' what are we working with?
   GOSUB vdpDetect
@@ -72,8 +92,8 @@ main: PROCEDURE
   FILL_BUFFER($f0)
   DEFINE VRAM $2000, 32, VARPTR rowBuffer(0)
 
-  ' font for hardware check and level selector
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
+  ' font for hardware check
+  IF tilesLoaded = 0 THEN DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
 
   ' Check for PICO9918
   IF isPICO9918 = FALSE THEN
@@ -97,12 +117,22 @@ main: PROCEDURE
     WEND
   END IF
 
+  ' unpacking is slow, so only do it once
+  IF tilesLoaded = 0 THEN
+    tilesLoaded = 1
+    GOSUB loadTiles
+    GOSUB helpLoad
+  END IF
+
+  terminalRate = TERMINAL_SLOW
   GOSUB levelSelect
+  GOSUB palFadeOut
 
   VDP_REG(2) = defaultReg(2)
   VDP_REG(3) = defaultReg(3)
 
-  VDP_DISABLE_INT_DISP_OFF
+  ' leave the interrupts on, so that the music carries on from the menu
+  VDP_ENABLE_INT_DISP_OFF
 
   VDP_REG(29) = $02 ' 2K ECM pages, 2x Horz Pages 
   VDP_REG(49) = $33 ' ECM3 Tiles and Sprites
@@ -110,17 +140,8 @@ main: PROCEDURE
 
   BANKSEL(1)
 
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1, 0, tiles1Patt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2, 0, tiles1Patt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3, 0, tiles1Patt2Pletter
-
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, tiles2Patt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 96 * 8, 0, tiles2Patt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 96 * 8, 0, tiles2Patt2Pletter
-
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
+  DMA_INIT(#TILE_CACHE, $0000, 128, 48)
+  GOSUB gpuWait
 
   VPOKE #VDP_SPRITE_ATTR, $d0 ' Initialize upper SAT terminator
   VPOKE #VDP_SPRITE_ATTR + $80, $d0 ' Initialize lower SAT terminator ($2780)
@@ -128,8 +149,11 @@ main: PROCEDURE
   ' tile mapping data
   DEFINE VRAM PLETTER #TILE_MAPPING_ADDR, 0, tileMapPletter
   DEFINE VRAM PLETTER #TILE_MAP_ADV_ADDR, 0, advancedTileMapPletter
+  DEFINE VRAM PLETTER #GPU_STAGING_ADDR, 0, slurpPletter
+  DMA_INIT(#GPU_STAGING_ADDR, #SLURP_ADDR, 100, 21) ' 21 frames
 
   ' Load the game GPU code up into high VRAM
+  BANKSEL(MENU_BANK)
   gpuChunks = #gpuRetroplexBinChunkCount(0)
   #DESTADDR = #GPU_START_ADDR
   FOR I = 1 TO gpuChunks
@@ -183,9 +207,9 @@ main: PROCEDURE
   VPOKE #BMP_TEXT_COLOR, $90
   VDP_REG($37) = #GPU_RENDER_TEXT ' set gpu start address lsb (triggers) 
 
+  GOSUB gpuWait ' it's still reading the title from there
   DEFINE VRAM $1f00, 3, VARPTR INFTEXT(0)
 
-  GOSUB gpuWait
   VPOKE #BMP_X, 114
   VPOKE #BMP_TEXT_LEN, 3
   VPOKE #BMP_TEXT_COLOR, $40
@@ -221,22 +245,11 @@ main: PROCEDURE
 
   ' load the palette, but then fade it out using the gpu
   DEFINE VRAM PLETTER $2F80, 0, palettePletter ' copy source palette to VRAM
-  BANKSEL(0)
-  VPOKE $3EFE, 0
-  VPOKE $3EFF, 0
-  DEFINE VRAM $3F00, VARPTR gpuPalFadeEnd(0) - VARPTR gpuPalFade(0), gpuPalFade
-  VDP_REG($36) = $3F ' set gpu start address msb
-  VDP_REG($37) = $00 ' set gpu start address lsb (triggers)  
+  GOSUB palFadeLoad
 
   VDP_ENABLE_INT
 
-  ' fade the palette in over 32 frames
-  FOR C = 0 TO 16
-    WAIT
-    WAIT
-    VPOKE $3EFF, C
-    VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
-  NEXT C
+  GOSUB palFadeIn
 
   WAIT
   VDP_REG($36) = #GPU_UPDATE_SCROLL / 256 ' set gpu start address msb
@@ -253,57 +266,111 @@ main: PROCEDURE
   VPOKE #BMP_TEXT_LEN, 2
   VPOKE #BMP_TEXT_COLOR, $40
 
+  MURPHY_PATT = $FF ' none yet
+  paused = FALSE
+  pauseGap = PAUSE_GAP_FRAMES
+
   WHILE TRUE
     WAIT
 
-    ' Check if GPU halted (Murphy death countdown expired)
+    ' Check if GPU halted (Murphy death or level exit countdown expired)
     GAME_RUNNING = (VDP_GPU_STATUS AND $80)
 
     IF GAME_RUNNING = 0 THEN EXIT WHILE    
 
 
     GOSUB updateNavInput
+    GOSUB updatePause
 
     VPOKE #VDP_USER_INPUT, g_nav
 
-    FRAME_CNT = FRAME_CNT + 1
-
-    ' Update the display
-
-    ' Update electrons
-    IF (FRAME_CNT AND $07) = 0 THEN
-      PATT = FRAME_CNT / 8
-      PATT = PATT % 13
-      IF PATT > 6 THEN PATT = 13 - PATT
-      DEFINE VRAM #VDP_PATT_TAB1 + 188 * 8, 8 * 4, VARPTR electronPatt0(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 188 * 8, 8 * 4, VARPTR electronPatt1(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 188 * 8, 8 * 4, VARPTR electronPatt2(PATT * 32)
-    END IF
-
-    ' Update terminals
-    IF ((FRAME_CNT + 4) AND $1f) = 0 THEN
-      PATT =(FRAME_CNT + 4) / 32
-      PATT = PATT % 7
-      DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(PATT * 32)
-    END IF
-
-    ' Update murphy
-    IF ((FRAME_CNT + 2) AND $3) = 0 THEN
-      PATT =(FRAME_CNT + 2) / 2
-      PATT = PATT % 8
-      IF PATT > 3 THEN PATT = 7 - PATT
-      IF g_nav = 0 THEN PATT = 1 ELSE PATT = PATT + 1
-      DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32 + 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 184 * 8, 8 * 4, VARPTR murphyPatt1(PATT * 32 + 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32 + 32)
-    END IF
+    IF NOT paused THEN GOSUB updateLevel
 
   WEND
  
+  ' level finished? remember the time and move the level selector on to the next one
+  IF VPEEK(#VDP_LEVEL_COMPLETE) THEN GOSUB levelFinished
 
-  ' fade the palette in over 32 frames
+  GOSUB palFadeOut
+
+  GOSUB soundPause
+  VDP_DISABLE_INT_DISP_OFF
+
+  GOSUB gpuWait
+  IF saveChanged THEN GOSUB saveStore
+
+  ' Reset VDP registers. Not $c0, which reloads the palette too. We left that all black
+  VDP($32) = $80
+  VDP_DISABLE_INT_DISP_OFF
+
+  GOTO main
+
+END
+
+' pause the level, or carry on with it. the music stops too, and picks up where it was
+togglePause: PROCEDURE
+  paused = NOT paused
+  IF paused THEN GOSUB soundPause ELSE GOSUB soundResume
+END
+
+' only in a level. call this after updateNavInput
+updatePause: PROCEDURE
+  g_nav = g_nav AND ($FF - NAV_HELP) ' quit is often help as well, and this is the same bit
+
+  IF pauseKey THEN
+    IF pauseGap = 0 THEN GOSUB togglePause
+    pauseGap = PAUSE_GAP_FRAMES
+    g_nav = NAV_NONE
+  ELSE
+    IF pauseGap THEN pauseGap = pauseGap - 1
+  END IF
+
+  IF paused THEN
+    IF NAV(NAV_CANCEL) THEN GOSUB togglePause ELSE g_nav = NAV_PAUSED
+  END IF
+END
+
+' the CPU's share of each frame of a level
+updateLevel: PROCEDURE
+  GOSUB sfxUpdate
+
+  IF terminalRate <> TERMINAL_FAST THEN
+    IF VPEEK(#VDP_TERMINAL_USED) THEN
+      terminalRate = TERMINAL_FAST
+      GOSUB terminalNext
+    END IF
+  END IF
+  GOSUB animateTiles
+
+  ' Update murphy
+  PATT = VPEEK(#VDP_MURPHY_PATT)
+  IF PATT <> MURPHY_PATT THEN
+    MURPHY_PATT = PATT
+    GOSUB showMurphy
+  END IF
+END
+
+' the palette at $2F80 is copied by the gpu, scaled by $3EFF. starts off black
+palFadeLoad: PROCEDURE
+  VPOKE $3EFE, 0
+  VPOKE $3EFF, 0
+  DEFINE VRAM $3F00, VARPTR gpuPalFadeEnd(0) - VARPTR gpuPalFade(0), gpuPalFade
+  VDP_REG($36) = $3F ' set gpu start address msb
+  VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
+END
+
+' fade the palette in over 32 frames
+palFadeIn: PROCEDURE
+  FOR C = 0 TO 16
+    WAIT
+    WAIT
+    VPOKE $3EFF, C
+    VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
+  NEXT C
+END
+
+' fade the palette out over 32 frames
+palFadeOut: PROCEDURE
   VDP_REG($36) = $3F ' set gpu start address msb
   FOR C = 15 TO 0 STEP -1
     WAIT
@@ -313,25 +380,85 @@ main: PROCEDURE
   NEXT C
 
   WAIT
-
-  VDP_DISABLE_INT_DISP_OFF
-
-  VDP($32) = $c0  ' Reset VDP registers
-  VDP_DISABLE_INT_DISP_OFF
-
-  GOTO main
-
 END
 
-include "electron.bas"
-include "terminal.bas"
-include "murphy.bas"
+' patterns for everything in a level. keeps them in the cache
+loadTiles: PROCEDURE
+  BANKSEL(1)
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1, 0, tiles1Patt0Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB2, 0, tiles1Patt1Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB3, 0, tiles1Patt2Pletter
+
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, tiles2Patt0Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 96 * 8, 0, tiles2Patt1Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 96 * 8, 0, tiles2Patt2Pletter
+
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
+  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
+
+  DMA_INIT($0000, #TILE_CACHE, 128, 48)
+  GOSUB gpuWait
+END
+
+' the tiles which are always moving. call this every frame
+animateTiles: PROCEDURE
+  FRAME_CNT = FRAME_CNT + 1
+
+  ' Update electrons
+  IF (FRAME_CNT AND $07) = 0 THEN
+    PATT = FRAME_CNT / 8
+    PATT = PATT % 13
+    IF PATT > 6 THEN PATT = 13 - PATT
+    DEFINE VRAM #VDP_PATT_TAB1 + 188 * 8, 8 * 4, VARPTR electronPatt0(PATT * 32)
+    DEFINE VRAM #VDP_PATT_TAB2 + 188 * 8, 8 * 4, VARPTR electronPatt1(PATT * 32)
+    DEFINE VRAM #VDP_PATT_TAB3 + 188 * 8, 8 * 4, VARPTR electronPatt2(PATT * 32)
+  END IF
+
+  ' Update terminals
+  IF ((FRAME_CNT + 4) AND terminalRate) = 0 THEN GOSUB terminalNext
+END
+
+' scroll the terminals' screens
+terminalNext: PROCEDURE
+  terminalFrame = terminalFrame + 32
+  IF terminalFrame = 7 * 32 THEN terminalFrame = 0
+  DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(terminalFrame)
+  DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(terminalFrame)
+  DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(terminalFrame)
+
+  ' the used ones have red text. The same, but with colour 7 changed to 5. All except the
+  ' bottom right, which has none. The menu has these patterns, so not until they're needed
+  IF terminalRate = TERMINAL_FAST THEN
+    DEFINE VRAM #VDP_PATT_TAB1 + 104 * 8, 8 * 3, VARPTR terminalPatt0(terminalFrame)
+    DEFINE VRAM #VDP_PATT_TAB3 + 104 * 8, 8 * 3, VARPTR terminalPatt2(terminalFrame)
+    FOR C = 0 TO 8 * 3 - 1
+      I = terminalFrame + C
+      VPOKE #VDP_PATT_TAB2 + 104 * 8 + C, terminalPatt1(I) AND NOT terminalPatt2(I)
+    NEXT C
+  END IF
+END
+
+' load PATT, one of Murphy's patterns
+showMurphy: PROCEDURE
+  DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32)
+  DEFINE VRAM #VDP_PATT_TAB2 + 184 * 8, 8 * 4, VARPTR murphyPatt1(PATT * 32)
+  DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32)
+END
+
+include "data/electron.bas"
+include "data/terminal.bas"
+include "data/murphy.bas"
+include "save.bas"
+include "menu.bas"
+include "help.bas"
 include "levels.bas"
+include "sound.bas"
 
-include "gen/gpu/gpu-retroplex.bin.pletter.bas"
 include "gen/gpu/gpu-pal-fade.bin.bas"
+include "gen/gpu/gpu-help-pan.bin.bas"
 
-include "leveldata.bas"
+include "data/leveldata.bas"
 
 #if BANK_SIZE
 BANK 1
@@ -343,3 +470,29 @@ include "gen/pletter/sprites.pletter.bas"
 include "gen/pletter/panel.pletter.bas"
 include "gen/pletter/bmpfont.pletter.bas"
 include "gen/pletter/tilemap.pletter.bas"
+include "gen/pletter/slurp.pletter.bas"
+
+#if BANK_SIZE
+BANK MUSIC_BANK
+#endif
+include "data/music.bas"
+
+#if BANK8
+BANK MENU_BANK
+#endif
+include "gen/pletter/menu.pletter.bas"
+include "gen/pletter/help.pletter.bas"
+
+' 32 characters each. 96 is a copyright sign
+menuText:
+  DATA BYTE "                                "
+  DATA BYTE "        ", 96, " 2026 VISREALM         "
+  DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
+#if COLECOVISION
+  DATA BYTE " * OR HOLD BOTH FIRES FOR HELP  "
+#elif SG1000
+  DATA BYTE " H OR HOLD BOTH FIRES FOR HELP  "
+#else
+  DATA BYTE "        PRESS H FOR HELP        "
+#endif
+include "gen/gpu/gpu-retroplex.bin.pletter.bas"

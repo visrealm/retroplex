@@ -17,8 +17,7 @@
 ' emitted here, so the same per-bank data files can also be consumed by
 ' non-banked targets by simply omitting the BANK lines.
 '
-' Bank 0 always holds: the level catalogue, the levelsdatBanks table, and
-' the bank-0-pinned labels (levelTitles + first few levels).
+' Bank 0 always holds the level catalogue and the levelsdatBanks table
 
 ' ---- Bank 0 ----
 #if BANK8
@@ -26,8 +25,8 @@
 #elif BANK_SIZE
   include "gen/pletter/levelsdat.pletter_16k.b0.bas"
 #elif NABU
-  include "gen/pletter/levelsdat.pletter_32k.b0.bas"
-  include "gen/pletter/levelsdat.pletter_32k.b2.bas"
+  include "gen/pletter/levelsdat.pletter_nabu.b0.bas"
+  include "gen/pletter/levelsdat.pletter_nabu.b2.bas"
 #else
   include "gen/pletter/levelsdat.pletter.bas"
 #endif

@@ -1,0 +1,72 @@
+================================
+#      HOW TO PLAY   1 OF 3
+================================
+ {4}#INFOTRON
+    @COLLECT ALL YOU NEED TO OPEN
+    THE EXIT. THEY CAN FALL
+
+ {7}#EXIT
+    @LEAVE ONCE YOU HAVE ENOUGH
+
+ {2}#BASE
+    @EAT YOUR WAY THROUGH. FIRE
+    AND MOVE EATS FROM NEXT DOOR
+
+ {9}#PORT
+    @GO THROUGH THE WAY IT POINTS
+    IF THE FAR SIDE IS EMPTY.
+    SOME SWITCH GRAVITY
+
+ {6}#HARDWARE
+    @NOTHING CAN BREAK THIS
+================================
+  #LEFT/RIGHT @PAGE    #FIRE @EXIT
+================================
+================================
+#      HOW TO PLAY   2 OF 3
+================================
+ {1}#ZONK
+    @PUSH IT, BUT MIND YOUR HEAD
+
+ {20}#RED DISK
+    @HOLD FIRE TO PLANT ONE, THEN
+    RUN BEFORE IT EXPLODES
+
+ {8}#ORANGE DISK
+    @PUSH IT OVER AN EDGE AND IT
+    EXPLODES WHEN IT LANDS
+
+ {18}#YELLOW DISK
+    @PUSH IT ANYWHERE. A TERMINAL
+    WILL SET IT OFF
+
+ {19}#TERMINAL
+    @BLOWS UP ALL YELLOW DISKS
+
+================================
+  #LEFT/RIGHT @PAGE    #FIRE @EXIT
+================================
+================================
+#      HOW TO PLAY   3 OF 3
+================================
+ {5}#RAM CHIP
+    @IN YOUR WAY, BUT YOU CAN
+    BLOW IT UP. ZONKS ROLL OFF
+
+ {25}#BUG
+    @HIDES IN THE BASE. DON'T EAT
+    IT WHILE IT SPARKS
+
+ {17}#SNIK SNAK
+    @DEADLY. BLOW IT UP OR DROP
+    SOMETHING ON IT
+
+ {24}#ELECTRON
+    @DEADLY, BUT DROP SOMETHING
+    ON IT FOR 9 INFOTRONS
+
+ PAUSE WITH #P  @QUIT WITH #Q  @
+
+================================
+  #LEFT/RIGHT @PAGE    #FIRE @EXIT
+================================

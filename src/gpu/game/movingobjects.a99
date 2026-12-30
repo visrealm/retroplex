@@ -51,10 +51,13 @@ GenerateMovingObjectList:
     AI      R2, -(LEVEL_WORKING + 2)
     SOCB    R1, R2                      ; Combine offset and function into one word    
     MOV     R2, *R8+                    ; Store moving index and offset function
+    CI      R8, PROCESS_LIST_LAST       ; Full? The rest wait for a later frame
+    JEQ     +!scanDone                  ; (huge explosions only)
 
 !scanNext:
     DEC     R13
     JNE     -!scanLoop
+!scanDone:
     CLR     *R8                         ; Mark end of list
 
   .ifne SHOW_PROCESSING

@@ -20,8 +20,6 @@ Any of the following, fitted with a **PICO9918** (or compatible enhanced VDP wit
 
 Can be compiled for other targets supported by CVBasic too.
 
-The original F18A is not currently supported - it does not have enough VRAM to hold all of RetroPLEX's assets and GPU code. Making it fit is on the roadmap.
-
 ### Video
 
 [![RetroPLEX gameplay](https://img.visualrealmsoftware.com/youtube/thumb/A4wrG8Qgm84)](https://youtu.be/A4wrG8Qgm84)
@@ -30,19 +28,37 @@ The original F18A is not currently supported - it does not have enough VRAM to h
 
 You can play the latest build for the TI-99/4A (with PICO9918) online courtesy of JS99'er: [RetroPLEX on JS99'er](https://js99er.visrealm.au/#/?cart=software/retroplex-8.bin)
 
+## How to play
+
+Collect enough infotrons to open the exit, then leave through it. The help screen in the game describes everything you'll meet on the way.
+
+| | Controls |
+|---|---|
+| Move | Joystick (or `E` `S` `D` `X` on the TI-99/4A) |
+| Eat or push from next door | Fire and a direction |
+| Plant a red disk | Hold fire without moving |
+| Start a level | Fire |
+| Pause | `P`. On the ColecoVision, `#` |
+| Give up a level | `Q`. On the ColecoVision, `*` |
+| Help (from the menu) | `H`. On the ColecoVision, `*` |
+
+On the ColecoVision and SC-3000/SG-1000 you can also hold both fire buttons to give up a level or open the help.
+
+There are 111 levels, or the first 45 on the NABU, where everything has to fit in RAM. Your best time for each is saved in the PICO9918's flash, so they stay with it if you move it to another computer.
+
 ## How it works
 
 RetroPLEX loads the original Supaplex `LEVELS.DAT` and runs the game engine on the enhanced VDP's GPU. The host CPU (TMS9900, Z80, or 6502, depending on target) is used primarily for orchestration, audio, and I/O. Rendering, scrolling, and enemy logic run as TMS9900 assembly executing in VRAM on the GPU itself - that code is portable across hosts because it runs on the VDP.
 
 ## Hardware Requirements
 
-- A supported host (see [Supported devices](#supported-devices)) fitted with a **PICO9918** in place of the stock TMS9918A
+- A supported host (see [Supported devices](#supported-devices)) fitted with a **PICO9918** in place of the stock TMS9918A, with firmware 1.1.0 or later
 - TI-99/4A additionally needs a 32K memory expansion
 - A way to run the built cartridge/ROM on the host (cartridge loader, disk, emulator with PICO9918 support, etc.)
 
 ## Status
 
-Work in progress. Expect missing features, rough edges, and ongoing changes.
+Playable, with sound, music and saved best times. Still being tested and polished, so expect some rough edges.
 
 ## Building
 
@@ -91,10 +107,10 @@ cmake --build . --target msx_asc16         # MSX (ASCII 16K)
 cmake --build . --target msx_konami        # MSX (Konami)
 cmake --build . --target nabu              # NABU
 cmake --build . --target sg1000            # SG-1000/SC-3000
-cmake --build . --target creativision      # CreatiVision
+cmake --build . --target creativision      # CreatiVision (not enabled by default)
 ```
 
-Enabled targets are listed in [`project-config.cmake`](project-config.cmake).
+Enabled targets are listed in [`project-config.cmake`](project-config.cmake). The others have to be enabled there first.
 
 ### Build Options
 
@@ -135,9 +151,9 @@ Any `.bas` file in `src/pletter/` is treated as uncompressed `DATA BYTE` payload
 
 Outputs land in `src/gen/pletter/` (gitignored). This is where tile sheets, sprites, palettes, the status panel, font bitmaps, and the level pack are compressed before being linked into the ROM.
 
-### 3. Platform ROMs - `src/*.bas`
+### 3. Platform ROMs - `src/*.bas` and `src/data/*.bas`
 
-The root-level `.bas` files (CVBasic source for the host CPU) are compiled by CVBasic into platform-specific assembly, then assembled and linked into cartridges for each enabled target. The TI-99 pipeline additionally runs `linkticart.py` to produce a properly headered cartridge, auto-detecting banked vs non-banked builds.
+These `.bas` files (CVBasic source for the host CPU, and its uncompressed data) are compiled by CVBasic into platform-specific assembly, then assembled and linked into cartridges for each enabled target. The TI-99 pipeline additionally runs `linkticart.py` to produce a properly headered cartridge, auto-detecting banked vs non-banked builds.
 
 ### External toolchains (auto-fetched)
 
@@ -154,6 +170,9 @@ CMake fetches and builds the required toolchains on first configure. You don't n
 - `bin2cvb.py` - converts a raw binary into a CVBasic `DATA BYTE` block.
 - `bmpfont2cvb.py` - converts a bitmap font PNG into CVBasic data.
 - `levels_dat_to_bas.py` - converts a Supaplex `LEVELS.DAT` into a `.bas` that the pletter pipeline can compress.
+- `panel_to_bas.py`, `slurp_to_bas.py`, `menu_to_bas.py` - convert the status panel, slurp animation and menu PNGs in `res/`.
+- `help_to_bas.py` - converts the help screen's layout, `res/help.txt`.
+- `midi_to_music.py` - converts `res/music.mid` into CVBasic `MUSIC` statements.
 - `a99lint.py` / `cvblint.py` - lightweight linters for TMS9900 assembly and CVBasic sources.
 
 ### Adding new content
@@ -164,15 +183,16 @@ CMake fetches and builds the required toolchains on first configure. You don't n
 
 ## Repository Layout
 
-- `src/*.bas` - CVBasic sources compiled for the host CPU (TMS9900 / Z80 / 6502 depending on target): boot, loader, audio, input, level unpacking
+- `src/*.bas` - CVBasic sources compiled for the host CPU (TMS9900 / Z80 / 6502 depending on target): boot, loader, menu, help, audio, input, saving, level unpacking
+- `src/data/` - data which isn't compressed: the music, animation frames, and which bank each level is in
 - `src/gpu/*.a99` - TMS9900 assembly that runs on the F18A/PICO9918 GPU
 - `src/gpu/game/` - gameplay engine: game loop, scrolling, movement, rendering
 - `src/gpu/game/moving/` - per-object behaviour (Murphy, zonks, infotrons, sniksnaks, electrons, orange disks, explosions, bugs)
 - `src/gpu/game/render/` - sprite, tile, and text rendering
-- `src/pletter/` - compressed asset sources (tiles, sprites, palette, panel, levels, fonts)
+- `src/pletter/` - compressed asset sources (tiles, sprites, palette, panel, menu, help, levels, fonts)
 - `src/lib/` - CVBasic runtime prologues/epilogues
-- `res/` - game assets: `LEVELS.DAT`, Magellan tile/sprite sheets, palettes, panel graphics
-- `tools/` - helper scripts: `cvpletter.py`, `bin2cvb.py`, bitmap/font converters, linters
+- `res/` - game assets: `LEVELS.DAT`, Magellan tile/sprite sheets, palettes, panel and menu graphics, help text, music
+- `tools/` - helper scripts: `cvpletter.py`, `bin2cvb.py`, asset converters, linters
 - `docs/` - design spreadsheets (VRAM map, tile map, object state encoding)
 - `.vscode/extensions/` - syntax highlighting for CVBasic and TMS9900 assembly
 - `CMakeLists.txt` + `visrealm_cvbasic.cmake` - build system
