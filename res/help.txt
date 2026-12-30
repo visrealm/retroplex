@@ -22,3 +22,27 @@
 ================================
      PRESS FIRE TO GO BACK
 ================================
+
+
+
+ {4}#INFOTRON     {7}EXIT
+
+
+ {2}#BASE         {1}ZONK
+
+
+ {20}#RED DISK     {8}ORANGE DISK
+
+
+ {18}#YELLOW DISK  {19}TERMINAL
+
+
+ {17}#SNIK SNAK    {24}ELECTRON
+
+{43}{44}{45}{46}{47}{48}{49}{50}
+
+
+
+
+
+

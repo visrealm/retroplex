@@ -263,28 +263,7 @@ main: PROCEDURE
 
     GOSUB sfxUpdate
 
-    FRAME_CNT = FRAME_CNT + 1
-
-    ' Update the display
-
-    ' Update electrons
-    IF (FRAME_CNT AND $07) = 0 THEN
-      PATT = FRAME_CNT / 8
-      PATT = PATT % 13
-      IF PATT > 6 THEN PATT = 13 - PATT
-      DEFINE VRAM #VDP_PATT_TAB1 + 188 * 8, 8 * 4, VARPTR electronPatt0(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 188 * 8, 8 * 4, VARPTR electronPatt1(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 188 * 8, 8 * 4, VARPTR electronPatt2(PATT * 32)
-    END IF
-
-    ' Update terminals
-    IF ((FRAME_CNT + 4) AND $1f) = 0 THEN
-      PATT =(FRAME_CNT + 4) / 32
-      PATT = PATT % 7
-      DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(PATT * 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(PATT * 32)
-    END IF
+    GOSUB animateTiles
 
     ' Update murphy
     PATT = VPEEK(#VDP_MURPHY_PATT)
@@ -370,6 +349,30 @@ loadTiles: PROCEDURE
   DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
   DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
   DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
+END
+
+' the tiles which are always moving. call this every frame
+animateTiles: PROCEDURE
+  FRAME_CNT = FRAME_CNT + 1
+
+  ' Update electrons
+  IF (FRAME_CNT AND $07) = 0 THEN
+    PATT = FRAME_CNT / 8
+    PATT = PATT % 13
+    IF PATT > 6 THEN PATT = 13 - PATT
+    DEFINE VRAM #VDP_PATT_TAB1 + 188 * 8, 8 * 4, VARPTR electronPatt0(PATT * 32)
+    DEFINE VRAM #VDP_PATT_TAB2 + 188 * 8, 8 * 4, VARPTR electronPatt1(PATT * 32)
+    DEFINE VRAM #VDP_PATT_TAB3 + 188 * 8, 8 * 4, VARPTR electronPatt2(PATT * 32)
+  END IF
+
+  ' Update terminals
+  IF ((FRAME_CNT + 4) AND $1f) = 0 THEN
+    PATT =(FRAME_CNT + 4) / 32
+    PATT = PATT % 7
+    DEFINE VRAM #VDP_PATT_TAB1 + 116 * 8, 8 * 4, VARPTR terminalPatt0(PATT * 32)
+    DEFINE VRAM #VDP_PATT_TAB2 + 116 * 8, 8 * 4, VARPTR terminalPatt1(PATT * 32)
+    DEFINE VRAM #VDP_PATT_TAB3 + 116 * 8, 8 * 4, VARPTR terminalPatt2(PATT * 32)
+  END IF
 END
 
 ' load PATT, one of Murphy's patterns
