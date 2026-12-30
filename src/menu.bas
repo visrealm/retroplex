@@ -49,6 +49,10 @@ menuInit: PROCEDURE
     SCR_IDX = C % MENU_ROWS
   END IF
 
+  ' all of the game's tiles, for the help screen. Ours go over the ones it doesn't use
+  DMA_INIT(#TILE_CACHE, $0000, 128, 48)
+  GOSUB gpuWait
+
   ' the same font in all three planes makes it use the first and last colours
   DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
   DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB2 + 32 * 8, 128, 4)
@@ -57,9 +61,15 @@ menuInit: PROCEDURE
   GOSUB gpuWait
 
   BANKSEL(MENU_BANK)
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, menuPatt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 96 * 8, 0, menuPatt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 96 * 8, 0, menuPatt2Pletter
+  DEFINE VRAM PLETTER $1800, 0, menuPatt0Pletter
+  #DESTADDR = #VDP_PATT_TAB1
+  GOSUB menuTiles
+  DEFINE VRAM PLETTER $1800, 0, menuPatt1Pletter
+  #DESTADDR = #VDP_PATT_TAB2
+  GOSUB menuTiles
+  DEFINE VRAM PLETTER $1800, 0, menuPatt2Pletter
+  #DESTADDR = #VDP_PATT_TAB3
+  GOSUB menuTiles
   DEFINE VRAM PLETTER $1800, 0, menuNamesPletter
   DEFINE VRAM PLETTER #MENU_ATTR, 0, menuAttrsPletter
   DEFINE VRAM PLETTER $2F80, 0, menuPalettePletter
@@ -96,6 +106,16 @@ menuInit: PROCEDURE
   GOSUB menuNextLine
   GOSUB menuNextFace
   GOSUB palFadeLoad
+END
+
+' put a plane of our tiles where they go. see TILES in menu_to_bas.py
+menuTiles: PROCEDURE
+  DMA_INIT($1800, #DESTADDR + 96 * 8, 32, 5)
+  GOSUB gpuWait
+  DMA_INIT($1800 + 20 * 8, #DESTADDR + 128 * 8, 64, 4)
+  GOSUB gpuWait
+  DMA_INIT($1800 + 52 * 8, #DESTADDR + 220 * 8, 32, 5)
+  GOSUB gpuWait
 END
 
 ' screen is on. fade it in

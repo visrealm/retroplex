@@ -395,6 +395,7 @@ include "levels.bas"
 include "sound.bas"
 
 include "gen/gpu/gpu-pal-fade.bin.bas"
+include "gen/gpu/gpu-help-pan.bin.bas"
 
 include "leveldata.bas"
 

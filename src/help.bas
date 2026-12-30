@@ -26,8 +26,20 @@ CONST HELP_LAST_PAGE            = 2
   CONST HELP_KEY                = "Q"
 #endif
 
+' two screens side by side, to pan between
+CONST #HELP_NAMES               = $2000 ' and $2400
+CONST #HELP_ATTRS               = $2800 ' and $2C00
+CONST #HELP_PALETTE             = $3B00 ' same as gpu-help-pan.a99
+CONST #HELP_PAN_SCREEN          = $3A00 ' the GPU code
+CONST #HELP_PAN_PAGE            = $3A02
+CONST #HELP_PAN_PARAMS          = $2F08
+CONST #HELP_PAN_SPEED           = 8 ' pixels each frame
+CONST #HELP_PAGE_SPEED          = 16
+
 DIM helpPage
 DIM helpHeld
+DIM helpSide ' which of the two we're looking at
+DIM #helpPanCode
 
 ' where the pages wait. names and attributes, as they are at $1800
 #helpPageAddr:
@@ -63,32 +75,48 @@ helpLoad: PROCEDURE
   NEXT I
 END
 
+' put helpPage on side C
+helpShowPage: PROCEDURE
+  #DESTADDR = C
+  #DESTADDR = #DESTADDR * 1024 + #HELP_NAMES
+  DMA_INIT(#helpPageAddr(helpPage), #DESTADDR, 128, 6)
+  GOSUB gpuWait
+  DMA_INIT(#helpPageAddr(helpPage) + $0400, #DESTADDR + #HELP_ATTRS - #HELP_NAMES, 128, 6)
+  GOSUB gpuWait
+END
+
+' pan from #F by #S each frame, using the GPU code at #C. The help screen is on side N, and ends
+' up on side E
+DEF FN HELP_PAN(#C, #F, #S, N, E) = #SRCADDR = #F : #DESTADDR = #S : I = N : J = E : #helpPanCode = #C : GOSUB helpPanStart
+
+helpPanStart: PROCEDURE
+  VPOKE #HELP_PAN_PARAMS, #SRCADDR / 256
+  VPOKE #HELP_PAN_PARAMS + 1, #SRCADDR
+  VPOKE #HELP_PAN_PARAMS + 2, #DESTADDR / 256
+  VPOKE #HELP_PAN_PARAMS + 3, #DESTADDR
+  VPOKE #HELP_PAN_PARAMS + 4, #HELP_NAMES / $400 + I
+  VPOKE #HELP_PAN_PARAMS + 5, #HELP_NAMES / $400 + J
+  VDP_REG($36) = #HELP_PAN_SCREEN / 256 ' set gpu start address msb
+  VDP_REG($37) = #helpPanCode ' set gpu start address lsb (triggers)
+
+  WHILE VDP_GPU_STATUS AND $80
+    WAIT
+    GOSUB animateTiles
+  WEND
+END
+
 helpScreen: PROCEDURE
-  GOSUB palFadeOut
-  GOSUB gpuWait
-
-  ' put the menu aside, patterns and all, where the game's GPU code goes
-  DMA_INIT($0000, #GPU_START_ADDR, 128, 64)
-  GOSUB gpuWait
-
-  ' every tile, except for where the menu has the font (32 to 95 in all three planes)
-  DMA_INIT(#TILE_CACHE, $0000, 128, 2)
-  GOSUB gpuWait
-  DMA_INIT(#TILE_CACHE + $0300, $0300, 128, 12)
-  GOSUB gpuWait
-  DMA_INIT(#TILE_CACHE + $0B00, $0B00, 128, 12)
-  GOSUB gpuWait
-  DMA_INIT(#TILE_CACHE + $1300, $1300, 128, 10)
-  GOSUB gpuWait
-  DMA_INIT(#helpPageAddr(0), $1800, 128, 14)
-  GOSUB gpuWait
-
-  VPOKE #VDP_SPRITE_ATTR, $D0
-  DEFINE VRAM PLETTER $2F80, 0, palettePletter
-  GOSUB palFadeLoad
-  GOSUB palFadeIn
-
   helpPage = 0
+  helpSide = 0
+  C = 0
+  GOSUB helpShowPage
+  BANKSEL(1)
+  DEFINE VRAM PLETTER #HELP_PALETTE, 0, palettePletter
+  DEFINE VRAM #HELP_PAN_SCREEN, VARPTR gpuHelpPanEnd(0) - VARPTR gpuHelpPan(0), gpuHelpPan
+
+  ' slide it up over the level selector
+  HELP_PAN(#HELP_PAN_SCREEN, 0, #HELP_PAN_SPEED, 0, 0)
+
   helpHeld = g_nav
   WHILE TRUE
     WAIT
@@ -99,50 +127,47 @@ helpScreen: PROCEDURE
     IF helpHeld = NAV_NONE AND g_nav <> NAV_NONE THEN
       IF NAV(NAV_OK OR NAV_CANCEL OR NAV_HELP) THEN EXIT WHILE
 
+      C = 1 - helpSide
       IF NAV(NAV_RIGHT OR NAV_DOWN) THEN
         helpPage = helpPage + 1
         IF helpPage > HELP_LAST_PAGE THEN helpPage = 0
-      ELSEIF helpPage = 0 THEN
-        helpPage = HELP_LAST_PAGE
+        GOSUB helpShowPage
+        HELP_PAN(#HELP_PAN_PAGE, 0, #HELP_PAGE_SPEED, helpSide, 1 - helpSide)
       ELSE
+        IF helpPage = 0 THEN helpPage = HELP_LAST_PAGE + 1
         helpPage = helpPage - 1
+        GOSUB helpShowPage
+        HELP_PAN(#HELP_PAN_PAGE, 256, 0 - #HELP_PAGE_SPEED, 1 - helpSide, 1 - helpSide)
       END IF
-      DMA_INIT(#helpPageAddr(helpPage), $1800, 128, 14)
+      helpSide = 1 - helpSide
     END IF
     helpHeld = g_nav
   WEND
 
-  GOSUB palFadeOut
-  GOSUB gpuWait
-  DMA_INIT(#GPU_START_ADDR, $0000, 128, 64)
-  GOSUB gpuWait
-
-  VPOKE #VDP_SPRITE_ATTR, LOGO_MURPHY_Y - 1
-  BANKSEL(MENU_BANK)
-  DEFINE VRAM PLETTER $2F80, 0, menuPalettePletter
-  BANKSEL(1)
-  GOSUB palFadeLoad
-  GOSUB palFadeIn
+  ' and back down
+  HELP_PAN(#HELP_PAN_SCREEN, 192, 0 - #HELP_PAN_SPEED, helpSide, helpSide)
   GOSUB waitForRelease
 END
 
 ' the snik snak spins and the bug sparks. The rest are animated by their patterns
 helpAnimate: PROCEDURE
   I = FRAME_CNT / 8
+  #DESTADDR = helpSide
+  #DESTADDR = #DESTADDR * 1024 + #HELP_NAMES
 
   C = (I AND 7) * 6
-  DEFINE VRAM $1800 + #HELP_SNIK_POS, 2, VARPTR helpSnikFrames(C)
-  DEFINE VRAM $1800 + #HELP_SNIK_POS + 32, 2, VARPTR helpSnikFrames(C + 2)
-  DEFINE VRAM #MENU_ATTR + #HELP_SNIK_POS, 2, VARPTR helpSnikFrames(C + 4)
-  DEFINE VRAM #MENU_ATTR + #HELP_SNIK_POS + 32, 2, VARPTR helpSnikFrames(C + 4)
+  DEFINE VRAM #DESTADDR + #HELP_SNIK_POS, 2, VARPTR helpSnikFrames(C)
+  DEFINE VRAM #DESTADDR + #HELP_SNIK_POS + 32, 2, VARPTR helpSnikFrames(C + 2)
+  DEFINE VRAM #DESTADDR + #HELP_ATTRS - #HELP_NAMES + #HELP_SNIK_POS, 2, VARPTR helpSnikFrames(C + 4)
+  DEFINE VRAM #DESTADDR + #HELP_ATTRS - #HELP_NAMES + #HELP_SNIK_POS + 32, 2, VARPTR helpSnikFrames(C + 4)
 
   ' it's quiet for as long as it sparks
   IF I > 13 THEN I = 13
   C = helpBugFrames(I)
-  VPOKE $1800 + #HELP_BUG_POS, C
-  VPOKE $1800 + #HELP_BUG_POS + 1, C + 2
-  VPOKE $1800 + #HELP_BUG_POS + 32, C + 1
-  VPOKE $1800 + #HELP_BUG_POS + 33, C + 3
+  VPOKE #DESTADDR + #HELP_BUG_POS, C
+  VPOKE #DESTADDR + #HELP_BUG_POS + 1, C + 2
+  VPOKE #DESTADDR + #HELP_BUG_POS + 32, C + 1
+  VPOKE #DESTADDR + #HELP_BUG_POS + 33, C + 3
 END
 
 ' the same as BUG_ANIM in bug.a99, which ends with plain base

@@ -20,8 +20,10 @@ import argparse
 
 from PIL import Image
 
-FIRST_TILE = 97  # after the font and the copyright sign
-MAX_TILES = 184 - FIRST_TILE  # Murphy is at 184
+# The first is the copyright sign. The rest are ones which the help screen doesn't use, so that
+# both can be on the screen at once. See menuInit in menu.bas
+TILES = [*range(96, 116), *range(128, 160), *range(220, 240)]
+MAX_TILES = len(TILES) - 1
 
 BLACK, ODD, EVEN, SELECTED = 0x000, 0x023, 0x012, 0x24A
 GREEN, AMBER, WHITE = 0x0D4, 0xEB0, 0xFFF
@@ -59,10 +61,11 @@ def convert(image):
                 raise ValueError(f'no palette has all the colours of the tile at {x},{y}: '
                                  + ' '.join(f'{c:03X}' for c in sorted(set(pixels))))
             indexes = tuple(palette.index(c) for c in pixels)
-            names.append(tiles.setdefault(indexes, FIRST_TILE + len(tiles)))
+            names.append(tiles.setdefault(indexes, len(tiles) + 1))
             attrs.append(number << 1)
     if len(tiles) > MAX_TILES:
         raise ValueError(f'{len(tiles)} tiles. there is only room for {MAX_TILES}')
+    names = [TILES[name] for name in names]
 
     planes = [list(COPYRIGHT) for _ in range(3)]
     for indexes in tiles:

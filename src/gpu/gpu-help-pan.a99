@@ -1,0 +1,144 @@
+;
+; Project: retroplex
+;
+; RetroPLEX - A Supaplex clone for retro computers
+;
+; Copyright (c) 2026 Troy Schrapel
+;
+; This code is licensed under the MIT license
+;
+; https://github.com/visrealm/retroplex
+;
+
+; Pan between the level selector and the help screen, and between pages of the help screen.
+; These run for the whole pan and wait for each vertical blank themselves, since the CPU can be
+; late if it's busy with the music. See help.bas
+
+PAN_FROM            EQU >2F08           ; word. where we are
+PAN_STEP            EQU >2F0A           ; word. pixels each frame
+PAN_NAMES           EQU >2F0C           ; byte. VR2 for the help screen
+PAN_NAMES_END       EQU >2F0D           ; byte. VR2 after panning right
+
+MURPHY_SPRITE       EQU >2700
+LOGO_MURPHY_Y       EQU 18              ; same as menu.bas
+
+MENU_NAMES_VR2      EQU >1800 / >400
+MENU_ATTRS_VR3      EQU >1400 / >40     ; >1C00. the name table's bits get added
+HELP_ATTRS_VR3      EQU >2800 / >40
+
+MENU_PALETTE        EQU >2F80
+HELP_PALETTE        EQU >3B00
+
+VREG                EQU >6000
+PALETTE             EQU >5000
+SCANLINE            EQU >7000
+ROWS                EQU 192
+
+    AORG    >3A00
+
+    JMP     PanScreen                   ; >3A00
+    JMP     PanPage                     ; >3A02
+
+; -----------------------------------------------------------------------------
+; The bottom of the level selector above the top of the help screen. They have their own
+; palettes, so those are swapped along with the name table where the two meet.
+; PAN_FROM = rows of the help screen showing. Goes until that's 0 or all of them
+; -----------------------------------------------------------------------------
+PanScreen:
+    MOV     @PAN_FROM, R1
+
+PanScreenFrame:
+    BL      @WaitBlank
+    A       @PAN_STEP, R1
+    CI      R1, ROWS
+    JEQ     AllHelp
+
+    MOV     R1, R2                      ; both are scrolled the same. The help screen wraps
+    SWPB    R2
+    MOVB    R2, @VREG + 28
+
+    LI      R2, >D0                     ; Murphy goes with the logo
+    CI      R1, LOGO_MURPHY_Y + 16
+    JHE     NoMurphy
+    LI      R2, LOGO_MURPHY_Y - 1
+    S       R1, R2
+NoMurphy:
+    SWPB    R2
+    MOVB    R2, @MURPHY_SPRITE
+
+    LI      R4, MENU_NAMES_VR2 << 8
+    LI      R5, MENU_ATTRS_VR3 << 8
+    LI      R6, MENU_PALETTE
+    BL      @Switch
+
+    MOV     R1, R1
+    JEQ     Done
+
+    LI      R3, ROWS - 1                ; the last line of the level selector
+    S       R1, R3
+    BL      @WaitLine
+    BL      @SwitchToHelp
+    JMP     PanScreenFrame
+
+AllHelp:
+    CLR     R2
+    MOVB    R2, @VREG + 28
+    BL      @SwitchToHelp
+Done:
+    IDLE
+
+; -----------------------------------------------------------------------------
+; The two pages are side by side. PAN_FROM = 0 to go right or 256 to go left
+; -----------------------------------------------------------------------------
+PanPage:
+    MOV     @PAN_FROM, R1
+    MOVB    @PAN_NAMES, R4
+
+PanPageFrame:
+    BL      @WaitBlank
+    A       @PAN_STEP, R1
+    CI      R1, 256
+    JNE     PanPageSet
+    MOVB    @PAN_NAMES_END, R4
+PanPageSet:
+    MOV     R1, R2
+    SWPB    R2
+    MOVB    R2, @VREG + 27
+    MOVB    R4, @VREG + 2
+
+    CLR     R3                          ; we're quick. Don't use the same blank twice
+    BL      @WaitLine
+    ANDI    R1, >00FF
+    JNE     PanPageFrame
+    IDLE
+
+; -----------------------------------------------------------------------------
+WaitBlank:
+    LI      R3, ROWS
+WaitLine:
+    SWPB    R3
+WaitLineLoop:
+    CB      @SCANLINE, R3
+    JNE     WaitLineLoop
+    B       *R11
+
+; -----------------------------------------------------------------------------
+; R4 = VR2, R5 = VR3, R6 = palette
+; -----------------------------------------------------------------------------
+SwitchToHelp:
+    MOVB    @PAN_NAMES, R4
+    LI      R5, HELP_ATTRS_VR3 << 8
+    LI      R6, HELP_PALETTE
+Switch:
+    MOVB    R4, @VREG + 2
+    MOVB    R5, @VREG + 3
+    LI      R7, PALETTE
+    LI      R8, 16
+CopyPalette:
+    MOV     *R6+, *R7+
+    MOV     *R6+, *R7+
+    MOV     *R6+, *R7+
+    MOV     *R6+, *R7+
+    DEC     R8
+    JNE     CopyPalette
+    B       *R11
