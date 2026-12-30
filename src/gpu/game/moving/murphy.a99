@@ -62,6 +62,16 @@ MURPHY_TILES_END:
 MURPHY_PUSH_SPRITES:
     DATA    YELLOWDISK_SPRITES, ZONK_SPRITES, ORANGEDISK_SPRITES
 
+; Sound for Murphy moving into each tile. 0 = none
+MURPHY_SOUNDS:
+    BYTE    0, SFX_PUSH, SFX_BASE, 0    ; >00 empty, zonk, base, Murphy
+    BYTE    SFX_INFOTRON, 0, 0, 0       ; >04 infotron
+    BYTE    SFX_PUSH, 0, 0, 0           ; >08 orange disk
+    BYTE    0, 0, 0, 0
+    BYTE    0, 0, SFX_PUSH, 0           ; >10 yellow disk
+    BYTE    SFX_BASE, 0, 0, 0           ; >14 red disk
+    BYTE    0, SFX_BASE                 ; >18 bug
+
 ; Murphy's patterns, from murphy.bas
 MURPHY_FRONT        EQU 1
 MURPHY_SIDE         EQU 2
@@ -276,11 +286,7 @@ UpdateMurphy:
     ; into it - GameFrame ignores input from here and halts after the countdown.
     MOV     @INFOTRON_COUNT, R2
     JNE     -!nextDir
-    SETO    @LEVEL_COMPLETE
-    CLR     @LEVEL_FLAGS                ; Don't fall away from it
-    LI      R2, EXIT_FRAMES
-    MOV     R2, @EXIT_COUNTDOWN
-    JMP     MurphyIdle
+    JMP     +!exit
 
 !tryPush:
     CI      R7, 3                       ; 4 = left, 3 = right, 2 = up, 1 = down
@@ -329,6 +335,15 @@ UpdateMurphy:
     JEQ     +!startMove
     JMP     MurphyIdle                  ; Still leaning
 
+!exit:
+    SETO    @LEVEL_COMPLETE
+    CLR     @LEVEL_FLAGS                ; Don't fall away from it
+    LI      R2, EXIT_FRAMES
+    MOV     R2, @EXIT_COUNTDOWN
+    LI      R0, SFX_EXIT << 8
+    CALL    @PlaySound
+    JMP     MurphyIdle
+
     ; Terminal: blow up every yellow disk. No need to remember it has been used,
     ; there are none left to find next time.
 !terminal:
@@ -363,6 +378,12 @@ MurphyIdle:
 ; R3 = cell to mark as Murphy (the target, or the far side of a port)
 ; -----------------------------------------------------------------------------
 !startMove:
+    CLR     R4
+    MOVB    @LEVEL_WORKING(R1), R4      ; The tile he's about to take or push
+    SWPB    R4
+    MOVB    @MURPHY_SOUNDS(R4), R0
+    CALL    @PlaySound
+
     MOV     R9, R9
     JEQ     +!notEating
 

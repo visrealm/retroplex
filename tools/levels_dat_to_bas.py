@@ -8,7 +8,7 @@ GitHub: https://github.com/visrealm/retroplex
 Keeps only the fields RetroPLEX needs: tile data (without the outer border),
 gravity and freeze flags, infotrons-needed count and special port settings. Level titles are
 now emitted separately (label `levelTitles`) so the selector can be loaded once
-from BANK0 without decompressing every level. Everything else in the 1,536
+without decompressing every level. Everything else in the 1,536
 byte level record is skipped. Emits one label per level in the form
 `level001:` followed by DATA BYTE lines. By default writes
 `src/pletter/levels.dat.bas`.
@@ -209,7 +209,6 @@ def convert(dat_path: Path, out_path: Path) -> None:
     lines.append("' Banking pragmas for cvpletter.py")
     lines.append("' #BANKING")
     lines.append("' #BANK 2")
-    lines.append("' #BANK0 levelTitles,level001,level002,level003,level004")
 
     lines.append("\nlevelTitles:")
     lines.append(f"DATA BYTE {level_count} ' level count")

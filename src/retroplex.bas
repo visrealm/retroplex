@@ -40,6 +40,7 @@ CONST #VDP_TIME_TEXT            = $2F0C ' 8 bytes   dirty|hh|mm|ss
 CONST #VDP_USER_INPUT           = $2F10
 CONST #VDP_MURPHY_PATT          = $2F12 ' which of Murphy's patterns the GPU wants
 CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the exit
+CONST #VDP_SFX                  = $2F18 ' set by the GPU to play a sound effect
 
 CONST #GPU_START_ADDR           = $B400
 CONST #GPU_LOAD_LEVEL           = #GPU_START_ADDR
@@ -53,6 +54,8 @@ include "banksel.bas"
 include "vdp-utils.bas"
 include "vdp-dma.bas"
 include "input.bas"
+
+ON FRAME GOSUB sfxFrame
 
 main: PROCEDURE
   vdpR1Flags = $02
@@ -104,6 +107,7 @@ main: PROCEDURE
   VDP_REG(2) = defaultReg(2)
   VDP_REG(3) = defaultReg(3)
 
+  GOSUB soundPause
   VDP_DISABLE_INT_DISP_OFF
 
   VDP_REG(29) = $02 ' 2K ECM pages, 2x Horz Pages 
@@ -231,6 +235,7 @@ main: PROCEDURE
   VDP_REG($37) = $00 ' set gpu start address lsb (triggers)  
 
   VDP_ENABLE_INT
+  GOSUB soundLevel
 
   ' fade the palette in over 32 frames
   FOR C = 0 TO 16
@@ -271,6 +276,8 @@ main: PROCEDURE
     IF NAV(NAV_CANCEL) THEN EXIT WHILE
 
     VPOKE #VDP_USER_INPUT, g_nav
+
+    GOSUB sfxUpdate
 
     FRAME_CNT = FRAME_CNT + 1
 
@@ -320,6 +327,7 @@ main: PROCEDURE
 
   WAIT
 
+  GOSUB soundPause
   VDP_DISABLE_INT_DISP_OFF
 
   ' put back white text on black for the level selector. We left the palette all black,
@@ -343,6 +351,7 @@ include "electron.bas"
 include "terminal.bas"
 include "murphy.bas"
 include "levels.bas"
+include "sound.bas"
 
 include "gen/gpu/gpu-retroplex.bin.pletter.bas"
 include "gen/gpu/gpu-pal-fade.bin.bas"
@@ -359,3 +368,14 @@ include "gen/pletter/sprites.pletter.bas"
 include "gen/pletter/panel.pletter.bas"
 include "gen/pletter/bmpfont.pletter.bas"
 include "gen/pletter/tilemap.pletter.bas"
+
+#if BANK_SIZE
+BANK MUSIC_BANK
+  include "music.bas"
+#else
+' no room for the music, just the effects
+tune:
+  DATA BYTE 6
+  MUSIC -,-,-,-
+  MUSIC REPEAT
+#endif

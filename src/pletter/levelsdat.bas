@@ -16,7 +16,6 @@
 ' Banking pragmas for cvpletter.py
 ' #BANKING
 ' #BANK 2
-' #BANK0 levelTitles,level001,level002,level003,level004
 
 levelTitles:
 DATA BYTE 111 ' level count

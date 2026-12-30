@@ -13,15 +13,19 @@
 #if TI994A
   CONST BANK_SIZE                 = 8
   CONST BANK8                     = 1
+  CONST MUSIC_BANK                = 8
 #elif COLECOVISION
   CONST BANK_SIZE                 = 16
+  CONST MUSIC_BANK                = 5
 #elif MSX
   CONST BANK_SIZE                 = 16
+  CONST MUSIC_BANK                = 5
 #elif SG1000
   CONST BANK_SIZE                 = 16
+  CONST MUSIC_BANK                = 5
 #elif NABU
   CONST BANK_SIZE                 = 0
-  CONST LEVEL_COUNT               = 83
+  CONST LEVEL_COUNT               = 77 ' what fits below the stack at $E000. see leveldata.bas
 #else
   CONST BANK_SIZE                 = 0
 #endif

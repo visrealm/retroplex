@@ -39,13 +39,14 @@ UpdateBug:
     MOVB    R1, @STATUS_WORKING(R12)    ; update status
     JLT     +!done
 
-    LI      R0, >0300                   ; Murphy ID
+    LI      R0, TYPE_MURPHY << 8        ; Only buzz if he's close enough to hear it
     LI      R2, 8 << 1
 
     SRL     R1, 8
 !loop:
-    MOV     @BUG_TEST_DIRECTIONS(R1), R0 ; All 8 offsets
-    CB      R0, R1
+    MOV     @BUG_TEST_DIRECTIONS-2(R2), R3 ; All 8 offsets
+    A       R12, R3
+    CB      R0, @LEVEL_WORKING(R3)
     JEQ     +!playBugSound
     DECT    R2
     JNE     -!loop
@@ -58,6 +59,8 @@ UpdateBug:
     RT
 
 !playBugSound:
+    LI      R0, SFX_BUG << 8
+    CALL    @PlaySound
     JMP     -!updateTile
 
 BUG_ANIM:

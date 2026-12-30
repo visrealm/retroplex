@@ -872,6 +872,9 @@ FallingHandleLanding:
     RET
 
 !notOrange:
+    LI      R0, SFX_FALL << 8
+    CALL    @PlaySound
+
     ; --- Round tile below → check cascade ---
     MOV     R3, R9                      ; copy tile ID to indexable register
     MOVB    @IS_ROUND_TABLE(R9), R2

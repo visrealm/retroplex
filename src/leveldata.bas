@@ -17,8 +17,7 @@
 ' emitted here, so the same per-bank data files can also be consumed by
 ' non-banked targets by simply omitting the BANK lines.
 '
-' Bank 0 always holds: the level catalogue, the levelsdatBanks table, and
-' the bank-0-pinned labels (levelTitles + first few levels).
+' Bank 0 always holds the level catalogue and the levelsdatBanks table
 
 ' ---- Bank 0 ----
 #if BANK8

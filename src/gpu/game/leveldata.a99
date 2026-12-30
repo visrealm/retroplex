@@ -76,6 +76,7 @@ ExpandLevelData:
     CLR     @SHOULD_KILL_MURPHY
     CLR     @EXIT_COUNTDOWN
     CLR     @LEVEL_COMPLETE
+    CLR     @SOUND_EFFECT
     CLR     @PUSH_SPRITES
     CLR     @MURPHY_IDLE_TIME
     CLR     @RED_DISKS

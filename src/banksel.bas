@@ -52,24 +52,8 @@ selectBank8: PROCEDURE
     BANK SELECT 8
   END
 
-selectBank9: PROCEDURE
-    BANK SELECT 9
-  END
-
-selectBank10: PROCEDURE
-    BANK SELECT 10
-  END
-
-selectBank11: PROCEDURE
-    BANK SELECT 11
-  END
-
-selectBank12: PROCEDURE
-    BANK SELECT 12
-  END
-
 selectBank: PROCEDURE
-    ON g_currentBank FAST GOSUB selectBank0, selectBank1, selectBank2, selectBank3, selectBank4, selectBank5, selectBank6, selectBank7, selectBank8, selectBank9, selectBank10, selectBank11, selectBank12
+    ON g_currentBank FAST GOSUB selectBank0, selectBank1, selectBank2, selectBank3, selectBank4, selectBank5, selectBank6, selectBank7, selectBank8
   END
 
 #else ' No banking

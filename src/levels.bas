@@ -19,11 +19,19 @@ levelSelect: PROCEDURE
 
   ' generate list
   ' to get level names, ...
+  BANKSEL(levelsdatBanks(0))
   DEFINE VRAM PLETTER $2800, 0, levelTitlesPletter
+  BANKSEL(1)
 
   GOSUB renderLevelPage
 
+  IF musicStarted = 0 THEN
+    musicStarted = 1
+    GOSUB musicPlay
+  END IF
+
   VDP_ENABLE_INT
+  GOSUB soundSelector
 
   ' SCR_IDX and PAGE persist, so we come back to the level we just played
   WHILE $FF
