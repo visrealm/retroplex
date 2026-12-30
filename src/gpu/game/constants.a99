@@ -126,7 +126,7 @@ BMP_TEXT_LEN        EQU >2F0A           ; Text length
 BMP_TEXT_COLOR      EQU >2F0B           ; Text color
 
 USER_INPUT          EQU >2F10           ; User input
-MURPHY_TILE_INDEX   EQU >2F12           ; Murphy animation frame (CPU reads for pattern update)
+MURPHY_TILE_INDEX   EQU >2F12           ; Murphy pattern to show, from murphy.bas (CPU uploads it when it changes)
 MURPHY_MOVE_STATE   EQU >2F14           ; Movement state: direction*8 + frame (0 = idle)
 LEVEL_COMPLETE      EQU >2F16           ; Non-zero once Murphy has used the exit (CPU reads after GPU halts)
 
@@ -173,7 +173,7 @@ TYPE_EXPLOSION      EQU >1F
 
 TILE_ATTR_BLANK     EQU >8100
 
-MARKER_LEAVING      EQU >CC00           ; Cell Murphy is moving out of, or eating from next door
+MARKER_LEAVING      EQU >CCCC           ; Cell Murphy is moving out of, or eating from next door
 STATE_PUSHED        EQU >80             ; State of an object while Murphy is moving it
 
 ; =============================================================================
@@ -202,7 +202,9 @@ KILL                EQU 1               ; Set to 1 to enable Murphy-enemy explos
 PUSH_FRAMES         EQU 8               ; Frames Murphy leans on an object before it moves
 PLANT_FRAMES        EQU 64              ; Frames fire is held to plant a red disk
 PLANT_FUSE_FRAMES   EQU 38              ; Frames before a planted disk detonates
-EXIT_FRAMES         EQU 32              ; Frames the level keeps running after Murphy uses the exit
+EXIT_FRAMES         EQU 48              ; Frames the level keeps running after Murphy uses the exit
+MURPHY_IDLE_FRAMES  EQU 16              ; Frames before an idle Murphy turns to face us
+SHRINK_FRAMES       EQU 32              ; ...the last of which he spends shrinking away
 
 ; =============================================================================
 ; EXPLOSION TIMER QUEUE

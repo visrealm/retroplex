@@ -37,6 +37,12 @@ GameFrame:
 !exiting:
     CLR     @LEFT_PRESSED               ; clears LEFT + RIGHT
     CLR     @UP_PRESSED                 ; clears UP + DOWN
+
+    CI      R0, SHRINK_FRAMES
+    JH      +!skipInput
+    ANDI    R0, 3
+    JNE     +!skipInput
+    CALL    @ShrinkMurphy
     JMP     +!skipInput
 
 !notExiting:

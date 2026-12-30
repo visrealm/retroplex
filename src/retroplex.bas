@@ -38,6 +38,7 @@ CONST #BMP_TEXT_COLOR           = $2F0B
 CONST #VDP_TIME_TEXT            = $2F0C ' 8 bytes   dirty|hh|mm|ss
 
 CONST #VDP_USER_INPUT           = $2F10
+CONST #VDP_MURPHY_PATT          = $2F12 ' which of Murphy's patterns the GPU wants
 CONST #VDP_LEVEL_COMPLETE       = $2F16 ' set by the GPU when Murphy uses the exit
 
 CONST #GPU_START_ADDR           = $B400
@@ -254,6 +255,8 @@ main: PROCEDURE
   VPOKE #BMP_TEXT_LEN, 2
   VPOKE #BMP_TEXT_COLOR, $40
 
+  MURPHY_PATT = $FF ' none yet
+
   WHILE TRUE
     WAIT
 
@@ -293,14 +296,12 @@ main: PROCEDURE
     END IF
 
     ' Update murphy
-    IF ((FRAME_CNT + 2) AND $3) = 0 THEN
-      PATT =(FRAME_CNT + 2) / 2
-      PATT = PATT % 8
-      IF PATT > 3 THEN PATT = 7 - PATT
-      IF g_nav = 0 THEN PATT = 1 ELSE PATT = PATT + 1
-      DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32 + 32)
-      DEFINE VRAM #VDP_PATT_TAB2 + 184 * 8, 8 * 4, VARPTR murphyPatt1(PATT * 32 + 32)
-      DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32 + 32)
+    PATT = VPEEK(#VDP_MURPHY_PATT)
+    IF PATT <> MURPHY_PATT THEN
+      MURPHY_PATT = PATT
+      DEFINE VRAM #VDP_PATT_TAB1 + 184 * 8, 8 * 4, VARPTR murphyPatt0(PATT * 32)
+      DEFINE VRAM #VDP_PATT_TAB2 + 184 * 8, 8 * 4, VARPTR murphyPatt1(PATT * 32)
+      DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32)
     END IF
 
   WEND
@@ -321,7 +322,17 @@ main: PROCEDURE
 
   VDP_DISABLE_INT_DISP_OFF
 
-  VDP($32) = $c0  ' Reset VDP registers
+  ' put back white text on black for the level selector. We left the palette all black,
+  ' and only the first 16 colours matter here
+  FILL_BUFFER($ff)
+  DEFINE VRAM $2F80, 32, VARPTR rowBuffer(0)
+  VPOKE $2F80, 0
+  VPOKE $2F81, 0
+  VPOKE $3EFF, 16
+  VDP_REG($37) = $00 ' set gpu start address lsb (triggers)
+  GOSUB gpuWait
+
+  VDP($32) = $80  ' Reset VDP registers. Not $c0, which reloads the palette too
   VDP_DISABLE_INT_DISP_OFF
 
   GOTO main

@@ -105,7 +105,7 @@ UpdateFalling:
 !validTile:
     ; Load config into globals (using *R0+ like the enemy system)
     MOV     *R0+, @CURRENT_FALL_TYPE    ; [TYPE<<8 | flags]
-    MOV     *R0+, @CURRENT_FALL_SPRFN   ; sprite function pointer
+    MOV     *R0+, @CURRENT_FALL_SPRITES ; rolling sprites
 
     ; Dispatch on high nibble of state byte via jump table.
     ; state high nibble * 16 is in range 0,>10,>20...>80 (low byte after ANDI >00F0).
@@ -242,19 +242,10 @@ FallingCheckRest:
 
 FallingAnimateFall:
     ; Register sprite at current (source) position.
-    ; Use CalcSpritePos with dest = tile below, dir = DOWN, frame = 0
-    ; (frame 0 with dest=below places sprite exactly at source tile).
-    PUSH    R11
+    CLR     R4                          ; no direction: draw it where it is
     PUSH    R12
-    AI      R12, TILE_BELOW             ; R12 = destination (below)
-    LI      R2, 4                       ; direction = DOWN
-    CLR     R4                          ; frame 0 → sprite at source
-    CALL    @CalcSpritePos              ; R0=X, R1=Y
-    MOV     @CURRENT_FALL_SPRFN, R9
-    BL      *R9                         ; R2 = pattern:attributes
-    CALL    @RegisterSprite
+    CALL    @DrawFalling
     POP     R12
-    POP     R11
 
     ; Blank source tile visually (sprite handles the display)
     LI      R5, TILE_ATTR_BLANK
@@ -321,15 +312,8 @@ FallingAnimateFall:
 FallingAnimateLanded:
     ; Register sprite animating from source toward current (destination) tile.
     ; R12 = destination. CalcSpritePos: frame 0 = 16px above R12 (= source), frame 7 = 2px above R12.
-    PUSH    R11
-    MOV     R14, R4
-    ANDI    R4, >0007                   ; frame from state low bits (0–7)
-    LI      R2, 4                       ; direction = DOWN
-    CALL    @CalcSpritePos
-    MOV     @CURRENT_FALL_SPRFN, R9
-    BL      *R9                         ; R2 = pattern:attributes
-    CALL    @RegisterSprite
-    POP     R11
+    LI      R4, MURPHY_DIR_DOWN
+    CALL    @DrawFalling
 
     ; Increment state
     MOV     R14, R1
@@ -435,18 +419,11 @@ FallingAnimateRollLeft:
     RT
 !skipEarlyAbortL:
     ; Register sprite interpolating from source toward left tile.
-    PUSH    R11
     PUSH    R12
-    MOV     R14, R4                     ; R4 = state for frame extraction
-    ANDI    R4, >0007                   ; frame = state & 7 (0–1)
     AI      R12, TILE_LEFT              ; R12 = destination (left tile)
-    LI      R2, 2                       ; direction = LEFT
-    CALL    @CalcSpritePos
-    MOV     @CURRENT_FALL_SPRFN, R9
-    BL      *R9                         ; R2 = pattern:attributes
-    CALL    @RegisterSprite
+    LI      R4, MURPHY_DIR_LEFT
+    CALL    @DrawFalling
     POP     R12
-    POP     R11
 
     ; Blank source tile
     LI      R5, TILE_ATTR_BLANK
@@ -537,18 +514,11 @@ FallingAnimateRollRight:
     CALL    @RenderTempTile             ; restore source (no-op at >60, fixes blank at >61)
     RT
 !skipEarlyAbortR:
-    PUSH    R11
     PUSH    R12
-    MOV     R14, R4
-    ANDI    R4, >0007                   ; frame = state & 7 (0–1)
     AI      R12, TILE_RIGHT
-    LI      R2, 6                       ; direction = RIGHT
-    CALL    @CalcSpritePos
-    MOV     @CURRENT_FALL_SPRFN, R9
-    BL      *R9
-    CALL    @RegisterSprite
+    LI      R4, MURPHY_DIR_RIGHT
+    CALL    @DrawFalling
     POP     R12
-    POP     R11
 
     LI      R5, TILE_ATTR_BLANK
     CALL    @RenderTempTile             ; blank source
@@ -627,17 +597,8 @@ FallingAnimateRollRight:
 
 FallingAnimateRollLeftArrived:
     ; Register sprite: R12 already at LEFT (destination) tile — no TILE_LEFT adjust.
-    PUSH    R11
-    PUSH    R12
-    MOV     R14, R4
-    ANDI    R4, >0007                   ; frame = state & 7 (2–7)
-    LI      R2, 2                       ; direction = LEFT
-    CALL    @CalcSpritePos
-    MOV     @CURRENT_FALL_SPRFN, R9
-    BL      *R9
-    CALL    @RegisterSprite
-    POP     R12
-    POP     R11
+    LI      R4, MURPHY_DIR_LEFT
+    CALL    @DrawFalling
 
     ; Blank current (LEFT) tile — sprite covers it
     LI      R5, TILE_ATTR_BLANK
@@ -696,17 +657,8 @@ FallingAnimateRollLeftArrived:
 ; =============================================================================
 
 FallingAnimateRollRightArrived:
-    PUSH    R11
-    PUSH    R12
-    MOV     R14, R4
-    ANDI    R4, >0007                   ; frame = state & 7 (2–7)
-    LI      R2, 6                       ; direction = RIGHT
-    CALL    @CalcSpritePos
-    MOV     @CURRENT_FALL_SPRFN, R9
-    BL      *R9
-    CALL    @RegisterSprite
-    POP     R12
-    POP     R11
+    LI      R4, MURPHY_DIR_RIGHT
+    CALL    @DrawFalling
 
     ; Blank current (RIGHT) tile — sprite covers it
     LI      R5, TILE_ATTR_BLANK

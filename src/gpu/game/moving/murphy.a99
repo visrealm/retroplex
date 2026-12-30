@@ -58,11 +58,16 @@ MURPHY_PUSH_ANY_END:
     BYTE    TYPE_DISK_ORANGE
 MURPHY_TILES_END:
 
-; Sprite pattern:attributes for the pushable tiles above, in the same order
+; Rolling sprites for the pushable tiles above, in the same order
 MURPHY_PUSH_SPRITES:
-    DATA    >C00E                       ; yellow disk = orange disk, palette 7
-    DATA    >C404                       ; zonk
-    DATA    >C006                       ; orange disk
+    DATA    YELLOWDISK_SPRITES, ZONK_SPRITES, ORANGEDISK_SPRITES
+
+; Murphy's patterns, from murphy.bas
+MURPHY_FRONT        EQU 1
+MURPHY_SIDE         EQU 2
+MURPHY_PUSHING      EQU 6
+MURPHY_RUN:
+    BYTE    2, 4, 5, 3                  ; 4 frames each
 
 ; Directions each port lets Murphy through, for tiles TYPE_RAM_CHIP to
 ; TYPE_PORT_4WAY. Shifting left by R7 in UpdateMurphy (4 = left, 3 = right,
@@ -90,22 +95,6 @@ MURPHY_KILL_TILES:
 MURPHY_KILL_TILES_END:
 
 ; -----------------------------------------------------------------------------
-; GetMurphySpriteData - Get Murphy sprite pattern and attributes
-; Input:  (uses FACING_LEFT for flip)
-; Output: R2 = pattern:attributes (high byte = pattern, low byte = attributes)
-; Uses:   R2, R5
-; -----------------------------------------------------------------------------
-GetMurphySpriteData:
-    LI      R2, MURPHY_PATTERN          ; Pattern 184 (0xB8), no flip
-
-    ; Check facing direction for horizontal flip
-    MOVB    @FACING_LEFT, R5
-    JNE     +!noFlip
-    ORI     R2, >0040                   ; Set FlipX bit
-!noFlip:
-    RET
-
-; -----------------------------------------------------------------------------
 ; UpdateMurphy - Main Murphy update routine (sprite-based state machine)
 ; Called every game frame. Handles idle/moving states and sprite registration.
 ; Modifies: R0-R8, R12
@@ -116,6 +105,13 @@ UpdateMurphy:
     B       @MurphyMoving               ; state != 0, continue movement
 
 !idle:
+
+    ; Bring a pushed object to rest. This is a frame after it arrived, so that the
+    ; tile doesn't show up alongside its last sprite
+    MOV     @PUSH_SPRITES, R0
+    JEQ     +!noPushed
+    CALL    @RestPushed
+!noPushed:
 
     ; === IDLE STATE: Check for input and potentially start movement ===
     MOV     @MURPHY_CELL, R12
@@ -306,7 +302,7 @@ UpdateMurphy:
     MOV     R0, @LEVEL_WORKING(R3)      ; Object owns its destination from here
     AI      R2, -(MURPHY_EXIT_END + 1)
     SLA     R2, 1
-    MOV     @MURPHY_PUSH_SPRITES(R2), @PUSH_SPRITE
+    MOV     @MURPHY_PUSH_SPRITES(R2), @PUSH_SPRITES
 
 !valid:
     MOV     R1, R3                      ; R3 = cell to mark as Murphy
@@ -358,10 +354,6 @@ MurphyIdle:
     LI      R5, TILE_ATTR_BLANK         ; Empty/blank tile
     CALL    @RenderTempTile
 
-    ; Update tile index for CPU (idle = frame 0)
-    CLR     R0
-    MOVB    R0, @MURPHY_TILE_INDEX
-
     CLR     R4                          ; No direction
     B       @DrawMurphy
 
@@ -404,7 +396,7 @@ MurphyIdle:
     CALL    @RenderTempTile             ; R12 = source
 
     ; ...unless it was a pushed object, which is a sprite now
-    MOV     @PUSH_SPRITE, R1
+    MOV     @PUSH_SPRITES, R1
     JEQ     MurphyMoving
     MOV     @MURPHY_CELL, R1
     LI      R5, TILE_ATTR_BLANK
@@ -422,18 +414,12 @@ MurphyMoving:
     CALL    @DrawMurphy
 
     ; Object being pushed moves in step, one cell ahead
-    MOV     @PUSH_SPRITE, R6
+    MOV     @PUSH_SPRITES, R6
     JEQ     +!noPushed
     MOV     @PUSH_DEST, R12
     MOV     @MURPHY_MOVE_STATE, R4
-    CALL    @DrawMoving
+    CALL    @DrawObject
 !noPushed:
-
-    ; Update tile index for CPU
-    MOV     @MURPHY_MOVE_STATE, R3
-    ANDI    R3, >0007                   ; frame (0-7)
-    SWPB    R3
-    MOVB    R3, @MURPHY_TILE_INDEX
 
     ; Next frame. Movement is complete when the frame bits wrap
     A       @MURPHY_STEP, @MURPHY_MOVE_STATE
@@ -476,10 +462,14 @@ MurphyMoving:
 !arrived:
     CLR     @MURPHY_MOVE_STATE          ; Reset to idle
 
-    ; Bring a pushed object to rest in its new cell
-    MOV     @PUSH_SPRITE, R0
-    JEQ     +!done
-    CLR     @PUSH_SPRITE
+!done:
+    RET
+
+; -----------------------------------------------------------------------------
+; RestPushed - Bring the pushed object to rest in its new cell
+; -----------------------------------------------------------------------------
+RestPushed:
+    CLR     @PUSH_SPRITES
     MOV     @PUSH_DEST, R12
     MOV     @LEVEL_WORKING(R12), R0
     CI      R0, TYPE_EXPLOSION << 8     ; Blown up on the way?
@@ -563,14 +553,79 @@ UpdatePlantedDisk:
     RET
 
 ; -----------------------------------------------------------------------------
-; DrawMurphy / DrawMoving - Register the sprite for something moving into a cell
-; Input:  R12 = destination cell, R4 = direction << 3 | frame
+; DrawMurphy, DrawFalling, DrawObject, DrawMoving - Register the sprite for
+; something moving into a cell
+; Input:  R12 = destination cell, R4 = direction << 3 | frame (0-7 = not moving)
+;         R6 = 4 x pattern:attributes, for a clockwise roll (DrawObject only)
 ;         R6 = pattern:attributes (DrawMoving only)
-; Modifies: R0-R6
+;         R14 = [TileID:State], with the frame in the low bits (DrawFalling only)
+; Modifies: R0-R6, R12 if not moving
 ; -----------------------------------------------------------------------------
 DrawMurphy:
-    CALL    @GetMurphySpriteData        ; R2 = pattern:attributes
-    MOV     R2, R6
+    ; Pick his pattern
+    LI      R5, MURPHY_FRONT << 8
+    MOV     @LEVEL_COMPLETE, R0
+    JNE     +!gotFrame
+
+    LI      R5, MURPHY_PUSHING << 8
+    MOV     @PUSH_SPRITES, R0
+    JNE     +!busy
+    MOV     @PUSH_CELL, R0
+    JEQ     +!notPushing
+    C       R0, @MURPHY_CELL            ; That's planting, not pushing
+    JNE     +!busy
+!notPushing:
+    MOV     @FRAME_COUNTER, R3
+    SRL     R3, 2
+    ANDI    R3, 3
+    MOVB    @MURPHY_RUN(R3), R5
+    MOV     R4, R4
+    JNE     +!busy
+    MOVB    @USER_INPUT, R0
+    JNE     +!busy
+
+    ; Nothing to do. He turns to face us after a while
+    LI      R5, MURPHY_SIDE << 8
+    INC     @MURPHY_IDLE_TIME
+    MOV     @MURPHY_IDLE_TIME, R0
+    CI      R0, MURPHY_IDLE_FRAMES
+    JL      +!gotFrame
+    DEC     @MURPHY_IDLE_TIME           ; Don't let it wrap
+    LI      R5, MURPHY_FRONT << 8
+    JMP     +!gotFrame
+!busy:
+    CLR     @MURPHY_IDLE_TIME
+!gotFrame:
+    MOVB    R5, @MURPHY_TILE_INDEX
+
+    LI      R6, MURPHY_PATTERN
+    MOVB    @FACING_LEFT, R5
+    JNE     DrawMoving
+    ORI     R6, >0040                   ; Set FlipX bit
+    JMP     DrawMoving
+
+DrawFalling:
+    MOV     R14, R5
+    ANDI    R5, >0007
+    SOC     R5, R4
+    MOV     @CURRENT_FALL_SPRITES, R6   ; fall through
+
+DrawObject:
+    ; Two frames each. Rolling left is the same thing backwards
+    MOV     R4, R5
+    SRL     R5, 1
+    CI      R4, MURPHY_DIR_RIGHT
+    JHE     +!rolling
+    NEG     R5
+    CI      R4, MURPHY_DIR_DOWN
+    JL      +!rolling
+    CLR     R5
+!rolling:
+    ANDI    R5, 3
+    SLA     R5, 1
+    A       R5, R6
+    MOV     *R6, R6                     ; fall through
+
 DrawMoving:
     CI      R4, 8
     JHE     +!hasDir
@@ -584,3 +639,47 @@ DrawMoving:
     CALL    @CalcSpritePos              ; R0 = screenX, R1 = screenY
     MOV     R6, R2
     B       @RegisterSprite             ; tail call
+
+; -----------------------------------------------------------------------------
+; ShrinkMurphy - Close Murphy's pattern in on its centre by a pixel on each side
+; Modifies: R0-R4
+; -----------------------------------------------------------------------------
+ShrinkMurphy:
+    LI      R1, MURPHY_PATTERN >> 5     ; 8 bytes per pattern, first bit plane
+!planeLoop:
+    LI      R2, 7
+    MOV     R1, R3                      ; R3 = rows 7 to 1, copied from the row above
+    AI      R3, 7
+    MOV     R1, R4                      ; R4 = rows 8 to 14, copied from the row below
+    AI      R4, 8
+!rowLoop:
+    MOVB    @-1(R3), *R3
+    MOVB    @15(R3), @16(R3)
+    DEC     R3
+    MOVB    @17(R4), @16(R4)
+    MOVB    @1(R4), *R4+
+    DEC     R2
+    JNE     -!rowLoop
+    CLR     R0
+    MOVB    R0, *R3                     ; Rows 0 and 15 are now empty
+    MOVB    R0, @16(R3)
+    MOVB    R0, *R4
+    MOVB    R0, @16(R4)
+
+    LI      R2, 16
+!columnLoop:
+    CLR     R0                          ; SRL leaves a bit in the low byte
+    MOVB    @16(R1), R0                 ; Right half moves left
+    SLA     R0, 1
+    MOVB    R0, @16(R1)
+    MOVB    *R1, R0                     ; Left half moves right
+    SRL     R0, 1
+    MOVB    R0, *R1
+    INC     R1
+    DEC     R2
+    JNE     -!columnLoop
+
+    AI      R1, >0800 - 16              ; Next bit plane
+    CI      R1, >1800
+    JL      -!planeLoop
+    RET

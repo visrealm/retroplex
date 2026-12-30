@@ -43,7 +43,7 @@ CURRENT_SPRITE_FN   BSS 2               ; Sprite function ptr (GetSnikSpriteData
 
 ; Current falling object being processed
 CURRENT_FALL_TYPE   BSS 2               ; high byte = TYPE_x, low byte = flags (FLAG_CAN_ROLL)
-CURRENT_FALL_SPRFN  BSS 2               ; Sprite function pointer
+CURRENT_FALL_SPRITES BSS 2              ; Its rolling sprites (see DrawObject)
 
 ; =============================================================================
 ; SPRITE SYSTEM
@@ -93,4 +93,5 @@ PLANT_TIMER         BSS 2               ; Frames until it detonates
 PUSH_CELL           BSS 2               ; Object Murphy is leaning on (0 = none). His own cell = planting
 PUSH_DELAY          BSS 2               ; Frames left until it moves
 PUSH_DEST           BSS 2               ; Cell the moving object is going to
-PUSH_SPRITE         BSS 2               ; Its pattern:attributes (0 = nothing moving)
+PUSH_SPRITES        BSS 2               ; Its rolling sprites (0 = nothing moving)
+MURPHY_IDLE_TIME    BSS 2               ; Frames since Murphy last did anything
