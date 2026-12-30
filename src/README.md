@@ -10,6 +10,7 @@ The main source is set by `MAIN_SOURCE` in `project-config.cmake` (currently `re
 
 ## Subdirectories
 
+- [`data/`](data/) - data which isn't compressed: the music, animation frames, and which bank each level is in.
 - [`gpu/`](gpu/) - TMS9900 assembly that runs on the F18A/PICO9918 GPU (separate pipeline).
 - [`pletter/`](pletter/) - uncompressed asset sources that are Pletter-compressed at build time.
 - [`lib/`](lib/) - CVBasic runtime prologues/epilogues for each target CPU.

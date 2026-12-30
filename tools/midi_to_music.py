@@ -10,7 +10,7 @@
 #
 """Convert the Supaplex MIDI (4 single-note voices) to CVBasic MUSIC statements.
 
-  python tools/midi_to_music.py res/music.mid src/music.bas
+  python tools/midi_to_music.py res/music.mid src/data/music.bas
 
 CVBasic has three tone channels and a drum track:
 

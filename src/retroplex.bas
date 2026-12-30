@@ -386,9 +386,9 @@ showMurphy: PROCEDURE
   DEFINE VRAM #VDP_PATT_TAB3 + 184 * 8, 8 * 4, VARPTR murphyPatt2(PATT * 32)
 END
 
-include "electron.bas"
-include "terminal.bas"
-include "murphy.bas"
+include "data/electron.bas"
+include "data/terminal.bas"
+include "data/murphy.bas"
 include "save.bas"
 include "menu.bas"
 include "help.bas"
@@ -398,7 +398,7 @@ include "sound.bas"
 include "gen/gpu/gpu-pal-fade.bin.bas"
 include "gen/gpu/gpu-help-pan.bin.bas"
 
-include "leveldata.bas"
+include "data/leveldata.bas"
 
 #if BANK_SIZE
 BANK 1
@@ -415,7 +415,7 @@ include "gen/pletter/slurp.pletter.bas"
 #if BANK_SIZE
 BANK MUSIC_BANK
 #endif
-include "music.bas"
+include "data/music.bas"
 
 #if BANK8
 BANK MENU_BANK

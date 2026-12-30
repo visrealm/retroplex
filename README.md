@@ -165,6 +165,7 @@ CMake fetches and builds the required toolchains on first configure. You don't n
 ## Repository Layout
 
 - `src/*.bas` - CVBasic sources compiled for the host CPU (TMS9900 / Z80 / 6502 depending on target): boot, loader, audio, input, level unpacking
+- `src/data/` - data which isn't compressed: the music, animation frames, and which bank each level is in
 - `src/gpu/*.a99` - TMS9900 assembly that runs on the F18A/PICO9918 GPU
 - `src/gpu/game/` - gameplay engine: game loop, scrolling, movement, rendering
 - `src/gpu/game/moving/` - per-object behaviour (Murphy, zonks, infotrons, sniksnaks, electrons, orange disks, explosions, bugs)

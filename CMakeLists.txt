@@ -68,6 +68,7 @@ file(MAKE_DIRECTORY "${ROMS_DIR}")
 # CONFIGURE_DEPENDS makes CMake re-run if new files are added.
 file(GLOB CVBASIC_SOURCE_FILES CONFIGURE_DEPENDS
     "${SOURCE_DIR}/*.bas"
+    "${SOURCE_DIR}/data/*.bas"
     "${SOURCE_DIR}/lib/*.asm"
 )
 
