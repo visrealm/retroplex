@@ -26,7 +26,7 @@ CONST ATTR_EVEN_ROW             = 2 * 2 ' add these to
 CONST ATTR_UNFINISHED           = 1 * 2 ' ATTR_FINISHED
 CONST ATTR_SELECTED             = 7 * 2
 
-CONST LOGO_MURPHY_X             = 99
+CONST LOGO_MURPHY_X             = 96
 CONST LOGO_MURPHY_Y             = 18
 
 ' he gets bored and falls asleep, the same as in a level. see murphy.a99
