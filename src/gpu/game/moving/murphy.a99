@@ -48,6 +48,8 @@ MURPHY_TILES:
 MURPHY_ENTER_END:
     BYTE    TYPE_EXIT                   ; --- leave the level
 MURPHY_EXIT_END:
+    BYTE    TYPE_TERMINAL               ; --- detonate the yellow disks
+MURPHY_TERMINAL_END:
     BYTE    TYPE_DISK_YELLOW            ; --- push any direction
 MURPHY_PUSH_ANY_END:
     BYTE    TYPE_ZONK                   ; --- push left/right only
@@ -205,6 +207,8 @@ UpdateMurphy:
     JMP     +!renderIdle
 
 !tryPush:
+    CI      R2, MURPHY_TERMINAL_END
+    JEQ     +!terminal
     CI      R7, 3                       ; 4 = left, 3 = right, 2 = up, 1 = down
     JHE     +!pushDirOk
     CI      R2, MURPHY_PUSH_ANY_END
@@ -228,7 +232,7 @@ UpdateMurphy:
     MOV     R3, @PUSH_DEST
     ORI     R0, STATE_PUSHED
     MOV     R0, @LEVEL_WORKING(R3)      ; Object owns its destination from here
-    AI      R2, -(MURPHY_EXIT_END + 1)
+    AI      R2, -(MURPHY_TERMINAL_END + 1)
     SLA     R2, 1
     MOV     @MURPHY_PUSH_SPRITES(R2), @PUSH_SPRITE
 
@@ -256,7 +260,24 @@ UpdateMurphy:
     DEC     R7
     JNE     -!checkLoop
 
-    ; No input - render Murphy idle at current position (fall through)
+    ; No input - render Murphy idle at current position
+    JMP     +!renderIdle
+
+    ; Terminal: blow up every yellow disk. No need to remember it has been used,
+    ; there are none left to find next time.
+!terminal:
+    CLR     R12
+!diskLoop:
+    LI      R1, TYPE_DISK_YELLOW << 8   ; state 0
+    C       R1, @LEVEL_WORKING(R12)
+    JNE     +!notDisk
+    MOV     R12, R0
+    CALL    @DetonateBigExplosion       ; Leaves R12 alone
+!notDisk:
+    INCT    R12
+    CI      R12, SRC_W_WORKING * SRC_H
+    JNE     -!diskLoop
+    MOV     @MURPHY_CELL, R12           ; fall through
 
 ; -----------------------------------------------------------------------------
 ; RenderIdle - Render Murphy as sprite at current cell (no movement)
