@@ -38,6 +38,7 @@ Collect enough infotrons to open the exit, then leave through it. The help scree
 | Eat or push from next door | Fire and a direction |
 | Plant a red disk | Hold fire without moving |
 | Start a level | Fire |
+| Pause | `P`. On the ColecoVision, `#` |
 | Give up a level | `Q`. On the ColecoVision, `*` |
 | Help (from the menu) | `H`. On the ColecoVision, `*` |
 

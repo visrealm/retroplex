@@ -25,6 +25,33 @@ StartGame:
 ; Modifies: R0-R11
 ;
 GameFrame:
+    ; Paused? The screen goes dim, and nothing happens except for the sprite tables
+    ; still taking turns
+    MOVB    @USER_INPUT, R5
+    ANDI    R5, INPUT_PAUSED << 8
+    C       R5, @PAUSED
+    JEQ     +!sameBrightness
+    MOV     R5, @PAUSED
+    LI      R1, PALETTE_SOURCE
+    LI      R2, PALETTE
+!colour:
+    MOV     *R1+, R0
+    MOV     R5, R5
+    JEQ     +!bright
+    SRL     R0, 1                       ; Half of each of red, green and blue
+    ANDI    R0, >0777
+!bright:
+    MOV     R0, *R2+
+    CI      R2, PALETTE + 128
+    JNE     -!colour
+!sameBrightness:
+    MOV     R5, R5
+    JEQ     +!notPaused
+    CALL    @WaitAndSwitchLowerSAT
+    CALL    @WaitAndSwitchUpperSAT
+    JMP     GameFrame
+!notPaused:
+
     ; Level complete state machine. Checked before death: once Murphy has used
     ; the exit, a late explosion can't take the level away.
     MOV     @EXIT_COUNTDOWN, R0

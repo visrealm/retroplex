@@ -14,17 +14,11 @@
 ' res/help.txt
 
 ' all on the last page
-CONST #HELP_KEY_POS             = XY(22, 19) ' the key which gives up
+CONST #HELP_KEYS_POS            = XY(12, 19) ' the keys which pause and quit
 CONST #HELP_BUG_POS             = XY(1, 7)
 CONST #HELP_SNIK_POS            = XY(1, 11)
 
 CONST HELP_LAST_PAGE            = 2
-
-#if COLECOVISION
-  CONST HELP_KEY                = "*"
-#else
-  CONST HELP_KEY                = "Q"
-#endif
 
 ' two screens side by side, to pan between
 CONST #HELP_NAMES               = $2000 ' and $2400
@@ -70,9 +64,12 @@ helpLoad: PROCEDURE
       VPOKE $1800 + XY(20, 1), "1" + I
     END IF
     IF I = HELP_LAST_PAGE THEN
-      VPOKE $1800 + #HELP_KEY_POS, HELP_KEY
+#if COLECOVISION
+      VPOKE $1800 + #HELP_KEYS_POS, "#"
+      VPOKE $1800 + #HELP_KEYS_POS + 13, "*"
+#endif
 #if TWO_BUTTONS
-      PRINT AT XY(1, 20), "OR HOLD BOTH FIRES"
+      PRINT AT XY(1, 20), "HOLD BOTH FIRES TO QUIT TOO"
 #endif
     END IF
     DMA_INIT($1800, #helpPageAddr(I), 128, 14)

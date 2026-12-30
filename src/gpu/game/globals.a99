@@ -96,3 +96,4 @@ PUSH_DELAY          BSS 2               ; Frames left until it moves
 PUSH_DEST           BSS 2               ; Cell the moving object is going to
 PUSH_SPRITES        BSS 2               ; Its rolling sprites (0 = nothing moving)
 MURPHY_IDLE_TIME    BSS 2               ; Frames since Murphy last did anything
+PAUSED              BSS 2               ; INPUT_PAUSED (first byte) if we're paused

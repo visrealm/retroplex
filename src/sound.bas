@@ -64,6 +64,13 @@ soundPause: PROCEDURE
   END
 
 ' -----------------------------------------------------------------------------
+' carry on with the music from where it was
+' -----------------------------------------------------------------------------
+soundResume: PROCEDURE
+    IF NOT musicOver THEN PLAY FULL
+  END
+
+' -----------------------------------------------------------------------------
 ' start the effect the gpu is asking for, unless a more important one is playing
 ' -----------------------------------------------------------------------------
 sfxUpdate: PROCEDURE

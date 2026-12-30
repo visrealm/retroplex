@@ -65,7 +65,7 @@
     @DEADLY, BUT DROP SOMETHING
     ON IT FOR 9 INFOTRONS
 
- GIVE UP A LEVEL WITH #         @
+ PAUSE WITH #P  @QUIT WITH #Q  @
 
 ================================
   #LEFT/RIGHT @PAGE    #FIRE @EXIT

@@ -18,12 +18,21 @@ CONST NAV_RIGHT                 = 8
 CONST NAV_OK                    = 16
 CONST NAV_CANCEL                = 32
 CONST NAV_HELP                  = 64
+CONST NAV_PAUSED                = 64 ' the same as help, which isn't for levels
 CONST NAV_BOTH                  = 128 ' both buttons, until they're both released
 
 ' Where there are always two buttons, holding both is quit and help too. An SG-1000 might not
 ' have a keyboard. They rarely go down together, so the menu waits a little before it starts
 CONST BOTH_HOLD_FRAMES          = 30
 CONST BOTH_WAIT_FRAMES          = 6
+
+' <P>, or <#> on a Coleco pad, has to be up for this long before it counts again. The NABU
+' only tells us when a key goes down, and says it again and again if it's held
+#if NABU
+  CONST PAUSE_GAP_FRAMES        = 45
+#else
+  CONST PAUSE_GAP_FRAMES        = 4
+#endif
 
 ' Directions and fire are the same everywhere. Quit and help are <Q> and <H>, or both <*>
 ' on a Coleco pad. CVBasic only gives us letters on the TI, so on the others we either look
@@ -35,6 +44,8 @@ CONST BOTH_WAIT_FRAMES          = 6
   CONST KEY_Q_BIT                 = $40
   CONST KEY_H_ROW                 = 3
   CONST KEY_H_BIT                 = $20
+  CONST KEY_P_ROW                 = 4
+  CONST KEY_P_BIT                 = $20
 #elif SG1000
   CONST KEY_ROW_PORT              = $DE
   CONST KEY_DATA_PORT             = $DC
@@ -42,6 +53,8 @@ CONST BOTH_WAIT_FRAMES          = 6
   CONST KEY_Q_BIT                 = $02
   CONST KEY_H_ROW                 = 5
   CONST KEY_H_BIT                 = $04
+  CONST KEY_P_ROW                 = 2
+  CONST KEY_P_BIT                 = $80
 #endif
 
 #if NABU
@@ -62,6 +75,8 @@ END
   ASM  cp $51
   ASM  jr z,nabu_letter
   ASM  cp $48
+  ASM  jr z,nabu_letter
+  ASM  cp $50
   ASM  jr z,nabu_letter
   ASM  ld a,c
   ASM  jp keyboard_handler+5
@@ -84,6 +99,7 @@ DEF FN NAV(v) =(g_nav AND(v))
 ' -----------------------------------------------------------------------------
 updateNavInput: PROCEDURE
   g_nav = NAV_NONE
+  pauseKey = FALSE
 
   ' <DOWN> or <X>
   IF CONT.DOWN OR(CONT1.KEY = "X") THEN g_nav = g_nav OR NAV_DOWN
@@ -116,9 +132,10 @@ updateNavInput: PROCEDURE
   IF CONT.BUTTON OR CONT.BUTTON2 OR(CONT1.KEY = " ") OR(CONT1.KEY = 11) THEN g_nav = g_nav OR NAV_OK
 #endif
 
-  ' quit and help
+  ' quit, help and pause
 #if COLECOVISION
   IF CONT1.KEY = 10 THEN g_nav = g_nav OR NAV_CANCEL OR NAV_HELP
+  IF CONT1.KEY = 11 THEN pauseKey = TRUE ' it's fire on the menu
 #elif KEY_ROW_PORT
   keyRow = KEY_Q_ROW
   GOSUB readKeyRow
@@ -126,9 +143,13 @@ updateNavInput: PROCEDURE
   keyRow = KEY_H_ROW
   GOSUB readKeyRow
   IF (keyBits AND KEY_H_BIT) = 0 THEN g_nav = g_nav OR NAV_HELP
+  keyRow = KEY_P_ROW
+  GOSUB readKeyRow
+  IF (keyBits AND KEY_P_BIT) = 0 THEN pauseKey = TRUE
 #else
   IF CONT1.KEY = "Q" THEN g_nav = g_nav OR NAV_CANCEL
   IF CONT1.KEY = "H" THEN g_nav = g_nav OR NAV_HELP
+  IF CONT1.KEY = "P" THEN pauseKey = TRUE
 #endif
 END
 

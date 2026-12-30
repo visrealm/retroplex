@@ -42,6 +42,10 @@ SLURP_DISK_RED      EQU SLURP_FRAMES + 1400
 BITMAP_ADDR         EQU >1800           ; Bottom panel bitmap
 BMP_FONT_ADDR       EQU >1E00           ; Bitmap font patterns
 
+; The palette, and the copy of it which it's faded from
+PALETTE             EQU >5000
+PALETTE_SOURCE      EQU >2F80
+
 ; VDP register access
 VREG                EQU >6000           ; F18A VDP register port
 
@@ -150,6 +154,7 @@ INPUT_LEFT          EQU 1 << 2
 INPUT_RIGHT         EQU 1 << 3
 INPUT_OK            EQU 1 << 4
 INPUT_CANCEL        EQU 1 << 5
+INPUT_PAUSED        EQU 1 << 6          ; For as long as the game is paused
 
 ; =============================================================================
 ; TILE TYPES

@@ -80,6 +80,7 @@ ExpandLevelData:
     CLR     @TERMINAL_USED
     CLR     @PUSH_SPRITES
     CLR     @MURPHY_IDLE_TIME
+    CLR     @PAUSED
     CLR     @RED_DISKS
     CLR     @DISKS_TIMER
     CLR     @PLANT_CELL

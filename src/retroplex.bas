@@ -267,6 +267,8 @@ main: PROCEDURE
   VPOKE #BMP_TEXT_COLOR, $40
 
   MURPHY_PATT = $FF ' none yet
+  paused = FALSE
+  pauseGap = PAUSE_GAP_FRAMES
 
   WHILE TRUE
     WAIT
@@ -278,25 +280,11 @@ main: PROCEDURE
 
 
     GOSUB updateNavInput
+    GOSUB updatePause
 
     VPOKE #VDP_USER_INPUT, g_nav
 
-    GOSUB sfxUpdate
-
-    IF terminalRate <> TERMINAL_FAST THEN
-      IF VPEEK(#VDP_TERMINAL_USED) THEN
-        terminalRate = TERMINAL_FAST
-        GOSUB terminalNext
-      END IF
-    END IF
-    GOSUB animateTiles
-
-    ' Update murphy
-    PATT = VPEEK(#VDP_MURPHY_PATT)
-    IF PATT <> MURPHY_PATT THEN
-      MURPHY_PATT = PATT
-      GOSUB showMurphy
-    END IF
+    IF NOT paused THEN GOSUB updateLevel
 
   WEND
  
@@ -317,6 +305,49 @@ main: PROCEDURE
 
   GOTO main
 
+END
+
+' pause the level, or carry on with it. the music stops too, and picks up where it was
+togglePause: PROCEDURE
+  paused = NOT paused
+  IF paused THEN GOSUB soundPause ELSE GOSUB soundResume
+END
+
+' only in a level. call this after updateNavInput
+updatePause: PROCEDURE
+  g_nav = g_nav AND ($FF - NAV_HELP) ' quit is often help as well, and this is the same bit
+
+  IF pauseKey THEN
+    IF pauseGap = 0 THEN GOSUB togglePause
+    pauseGap = PAUSE_GAP_FRAMES
+    g_nav = NAV_NONE
+  ELSE
+    IF pauseGap THEN pauseGap = pauseGap - 1
+  END IF
+
+  IF paused THEN
+    IF NAV(NAV_CANCEL) THEN GOSUB togglePause ELSE g_nav = NAV_PAUSED
+  END IF
+END
+
+' the CPU's share of each frame of a level
+updateLevel: PROCEDURE
+  GOSUB sfxUpdate
+
+  IF terminalRate <> TERMINAL_FAST THEN
+    IF VPEEK(#VDP_TERMINAL_USED) THEN
+      terminalRate = TERMINAL_FAST
+      GOSUB terminalNext
+    END IF
+  END IF
+  GOSUB animateTiles
+
+  ' Update murphy
+  PATT = VPEEK(#VDP_MURPHY_PATT)
+  IF PATT <> MURPHY_PATT THEN
+    MURPHY_PATT = PATT
+    GOSUB showMurphy
+  END IF
 END
 
 ' the palette at $2F80 is copied by the gpu, scaled by $3EFF. starts off black
