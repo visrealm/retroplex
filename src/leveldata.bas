@@ -25,8 +25,8 @@
 #elif BANK_SIZE
   include "gen/pletter/levelsdat.pletter_16k.b0.bas"
 #elif NABU
-  include "gen/pletter/levelsdat.pletter_31k.b0.bas"
-  include "gen/pletter/levelsdat.pletter_31k.b2.bas"
+  include "gen/pletter/levelsdat.pletter_nabu.b0.bas"
+  include "gen/pletter/levelsdat.pletter_nabu.b2.bas"
 #else
   include "gen/pletter/levelsdat.pletter.bas"
 #endif

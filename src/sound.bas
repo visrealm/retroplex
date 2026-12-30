@@ -162,14 +162,8 @@ sfxTones:
   DATA BYTE 42, 83, 47, 23, 47, 23, 56, 28, 56, 28, 56, 56, 70, 35, 70, 35
   DATA BYTE 70, 70, 70, 70, 70, 70, 70, 70, 0
 
-#if BANK_SIZE
 musicPlay: PROCEDURE
     BANKSEL(MUSIC_BANK)
     PLAY tune
     BANKSEL(1)
   END
-#else
-musicPlay: PROCEDURE
-    PLAY tune
-  END
-#endif

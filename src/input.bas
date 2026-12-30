@@ -41,9 +41,11 @@ CONST NAV_HELP                  = 64
 #if NABU
   ' ...or on the NABU, get in before the keyboard interrupt, which drops them. We're in RAM,
   ' so we can change its vector. For anything else, carry on after its own IN
+inputInit: PROCEDURE
   ASM  ld hl,nabu_letters
   ASM  ld (nabu_int+4),hl
-  GOTO nabuLettersEnd
+END
+
   ASM nabu_letters:
   ASM  push af
   ASM  push bc
@@ -52,16 +54,21 @@ CONST NAV_HELP                  = 64
   ASM  ld c,a
   ASM  and $df
   ASM  cp $51
+  ASM  jr z,nabu_letter
+  ASM  cp $48
+  ASM  jr z,nabu_letter
   ASM  ld a,c
-  ASM  jp nz,keyboard_handler+5
-  ASM  ld a,$51
+  ASM  jp keyboard_handler+5
+  ASM nabu_letter:
   ASM  ld (nabu_data2),a
   ASM  pop hl
   ASM  pop bc
   ASM  pop af
   ASM  ei
   ASM  reti
-nabuLettersEnd:
+#else
+inputInit: PROCEDURE
+END
 #endif
 
 DEF FN NAV(v) =(g_nav AND(v))

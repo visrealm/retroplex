@@ -63,6 +63,7 @@ DIM saveChanged ' there is a new best time to save
 
 main: PROCEDURE
   vdpR1Flags = $02
+  GOSUB inputInit
 
   ' what are we working with?
   GOSUB vdpDetect
@@ -282,10 +283,8 @@ main: PROCEDURE
   GOSUB soundPause
   VDP_DISABLE_INT_DISP_OFF
 
-#if NOT PLAIN_MENU
   GOSUB gpuWait
   IF saveChanged THEN GOSUB saveStore
-#endif
 
   ' put back white text on black for the level selector. We left the palette all black,
   ' and only the first 16 colours matter here
@@ -385,13 +384,9 @@ END
 include "electron.bas"
 include "terminal.bas"
 include "murphy.bas"
-#if PLAIN_MENU
-include "menu-plain.bas"
-#else
 include "save.bas"
 include "menu.bas"
 include "help.bas"
-#endif
 include "levels.bas"
 include "sound.bas"
 
@@ -413,30 +408,21 @@ include "gen/pletter/slurp.pletter.bas"
 
 #if BANK_SIZE
 BANK MUSIC_BANK
-  include "music.bas"
-#else
-' no room for the music, just the effects
-tune:
-  DATA BYTE 6
-  MUSIC -,-,-,-
-  MUSIC REPEAT
 #endif
+include "music.bas"
 
 #if BANK8
 BANK MENU_BANK
 #endif
-#if NOT PLAIN_MENU
 include "gen/pletter/menu.pletter.bas"
 include "gen/pletter/help.pletter.bas"
 
 ' 32 characters each. 96 is a copyright sign
 menuText:
-  DATA BYTE "                   DONE         "
+  DATA BYTE "                                "
   DATA BYTE "        ", 96, " 2026 VISREALM         "
   DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
-#endif
-#if PLAIN_MENU
-#elif COLECOVISION
+#if COLECOVISION
   DATA BYTE "        PRESS * FOR HELP        "
 #else
   DATA BYTE "        PRESS H FOR HELP        "

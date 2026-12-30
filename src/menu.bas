@@ -10,7 +10,7 @@
 ' https://github.com/visrealm/retroplex
 '
 
-' The level selector's screen. menu-plain.bas is the small version of this
+' The level selector's screen
 
 CONST MENU_TOP                  = 6 ' screen row of the first level
 CONST MENU_FOOTER               = MENU_TOP + MENU_ROWS + 1 ' between two strips, like the logo
@@ -43,8 +43,10 @@ menuInit: PROCEDURE
   IF saveLoaded = 0 THEN
     saveLoaded = 1
     GOSUB saveLoad
-    PAGE = saveData(SAVE_SELECTED) / MENU_ROWS
-    SCR_IDX = saveData(SAVE_SELECTED) % MENU_ROWS
+    C = saveData(SAVE_SELECTED)
+    IF C >= LEVEL_COUNT THEN C = 0 ' it was saved on a computer which has more
+    PAGE = C / MENU_ROWS
+    SCR_IDX = C % MENU_ROWS
   END IF
 
   ' the same font in all three planes makes it use the first and last colours
@@ -67,7 +69,7 @@ menuInit: PROCEDURE
     GOSUB getBestTime
     IF #BEST THEN C = C + 1
   NEXT LEVEL
-  PRINT AT $700 + 8, <.3>C, " OF ", LEVEL_COUNT
+  PRINT AT $700 + 8, <.3>C, " OF ", LEVEL_COUNT, " DONE"
 
   ' the strips above and below the logo again, for the footer
   DEFINE VRAM READ $1800, 32, VARPTR rowBuffer(0)
