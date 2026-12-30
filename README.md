@@ -30,7 +30,7 @@ You can play the latest build for the TI-99/4A (with PICO9918) online courtesy o
 
 ## How to play
 
-Collect enough infotrons to open the exit, then leave through it. The help screen in the game describes everything you'll meet on the way.
+Collect enough infotrons to open the exit, then leave through it. The help screen in the game describes everything you'll meet on the way. There's an [instruction booklet](docs/manual.md) too.
 
 | | Controls |
 |---|---|
@@ -193,7 +193,7 @@ CMake fetches and builds the required toolchains on first configure. You don't n
 - `src/lib/` - CVBasic runtime prologues/epilogues
 - `res/` - game assets: `LEVELS.DAT`, Magellan tile/sprite sheets, palettes, panel and menu graphics, help text, music
 - `tools/` - helper scripts: `cvpletter.py`, `bin2cvb.py`, asset converters, linters
-- `docs/` - design spreadsheets (VRAM map, tile map, object state encoding)
+- `docs/` - the instruction booklet, and design spreadsheets (VRAM map, tile map, object state encoding)
 - `.vscode/extensions/` - syntax highlighting for CVBasic and TMS9900 assembly
 - `CMakeLists.txt` + `visrealm_cvbasic.cmake` - build system
 - `project-config.cmake` - enabled targets and project metadata
