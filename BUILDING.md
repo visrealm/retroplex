@@ -109,6 +109,7 @@ CMake fetches and builds the required toolchains on first configure. You don't n
 - `bmpfont2cvb.py` - converts a bitmap font PNG into CVBasic data.
 - `levels_dat_to_bas.py` - converts a Supaplex `LEVELS.DAT` into a `.bas` that the pletter pipeline can compress.
 - `panel_to_bas.py`, `slurp_to_bas.py`, `menu_to_bas.py` - convert the status panel, slurp animation and menu PNGs in `res/`.
+- `loading_to_bas.py` - makes the loading screen from the game's own patterns.
 - `help_to_bas.py` - converts the help screen's layout, `res/help.txt`.
 - `midi_to_music.py` - converts `res/music.mid` into CVBasic `MUSIC` statements.
 - `manual_to_pdf.py` - makes `MANUAL.pdf` from `MANUAL.md`. Use `--light` for one which takes less ink to print. Not part of the build, so run it after changing the booklet. Needs Python-Markdown, and Edge or Chrome.

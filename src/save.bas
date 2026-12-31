@@ -86,7 +86,7 @@ levelFinished: PROCEDURE
     END IF
 
     GOSUB selectNextLevel
-    saveData(SAVE_SELECTED) = PAGE * MENU_ROWS + SCR_IDX
+    saveData(SAVE_SELECTED) = menuLevel
   END
 
 saveHeader:

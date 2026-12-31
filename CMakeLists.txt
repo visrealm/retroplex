@@ -96,6 +96,16 @@ cvbasic_process_assets(
 set(PLETTER_OUTPUTS ${CVBASIC_pletter_compression_OUTPUTS})
 set(GPU_OUTPUTS ${CVBASIC_gpu_assets_OUTPUTS})
 
+# The version, for the bottom of the level selector. Padded to finish the line. see menuText
+string(TOUPPER "${FRIENDLYVER}           " MENU_VERSION)
+string(SUBSTRING "${MENU_VERSION}" 0 11 MENU_VERSION)
+set(VERSION_SOURCE "${SOURCE_DIR}/gen/version.bas")
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/version.bas" CONTENT "  DATA BYTE \"${MENU_VERSION}\"\n")
+add_custom_command(OUTPUT "${VERSION_SOURCE}"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/version.bas" "${VERSION_SOURCE}"
+    DEPENDS "${CMAKE_BINARY_DIR}/version.bas"
+)
+
 # Base name for ROMs (derived from main source file)
 get_filename_component(BASE_NAME "${MAIN_SOURCE}" NAME_WE)
 
@@ -109,7 +119,7 @@ cvbasic_setup_project(
     VERSION "${VERSION}"
     PLETTER_TARGET pletter_compression
     GPU_TARGET gpu_assets
-    DEPENDENCIES ${CVBASIC_SOURCE_FILES} ${GPU_SOURCE_FILES} ${PLETTER_SOURCE_FILES} ${PLETTER_OUTPUTS} ${GPU_OUTPUTS}
+    DEPENDENCIES ${CVBASIC_SOURCE_FILES} ${GPU_SOURCE_FILES} ${PLETTER_SOURCE_FILES} ${PLETTER_OUTPUTS} ${GPU_OUTPUTS} ${VERSION_SOURCE}
     TOOL_DEPS ${TOOL_DEPENDENCIES}
 )
 

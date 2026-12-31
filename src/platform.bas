@@ -43,6 +43,7 @@
 #endif
 
 CONST MENU_ROWS                   = 15
+CONST MENU_LAST_FIRST             = LEVEL_COUNT - MENU_ROWS ' the lowest it scrolls
 
 #if BANK_SIZE
 BANK ROM 128

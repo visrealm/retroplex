@@ -9,6 +9,7 @@ Utility scripts used by the RetroPLEX build pipeline and asset authoring workflo
 - `panel_to_bas.py` - convert the status panel, `res/panel_128.png`.
 - `slurp_to_bas.py` - convert the slurp animation, `res/slurp.png`.
 - `menu_to_bas.py` - convert the menu, `res/menu.png`.
+- `loading_to_bas.py` - make the loading screen from the game's own patterns.
 - `help_to_bas.py` - convert the help screen's layout, `res/help.txt`.
 - `midi_to_music.py` - convert `res/music.mid` to CVBasic `MUSIC` statements.
 - `manual_to_pdf.py` - make `MANUAL.pdf` from `MANUAL.md`.

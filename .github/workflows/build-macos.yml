@@ -7,6 +7,11 @@ on:
     branches: [ '**' ]
   workflow_dispatch:
 
+# macOS runners can be hard to get, so don't queue for commits which have been replaced
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     uses: ./.github/workflows/build-common.yml
