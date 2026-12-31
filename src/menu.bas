@@ -15,7 +15,6 @@
 CONST MENU_TOP                  = 6 ' screen row of the first level
 CONST MENU_FOOTER               = MENU_TOP + MENU_ROWS + 1 ' between two strips, like the logo
 
-CONST #MENU_ATTR                = $1C00 ' a palette for each position on the screen
 CONST #MENU_TEXT                = $1F00 ' lines which take turns at the bottom. 32 bytes each
 CONST MENU_TEXT_COUNT           = 4
 CONST MENU_TEXT_FRAMES          = 200
@@ -49,10 +48,8 @@ DIM menuFrames
 DIM #menuIdle ' the frame when something was last pressed
 
 menuInit: PROCEDURE
-  VDP_REG(3) = (#MENU_ATTR - $800) / $40 ' the VDP adds the name table's $0C00 bits
-  VDP_REG(29) = $02 ' 2K ECM pages
-  VDP_REG(49) = $33 ' ECM3 Tiles and Sprites
-  VDP_REG(50) = $02 ' Position-based attributes
+  ' they were loaded behind the loading screen
+  IF loadingX THEN GOSUB loadingHide ELSE GOSUB menuPatterns
 
   IF saveLoaded = 0 THEN
     saveLoaded = 1
@@ -64,34 +61,23 @@ menuInit: PROCEDURE
     IF menuFirst > MENU_LAST_FIRST THEN menuFirst = MENU_LAST_FIRST
   END IF
 
-  ' all of the game's tiles, for the help screen. Ours go over the ones it doesn't use
-  DMA_INIT(#TILE_CACHE, $0000, 128, 48)
-  GOSUB gpuWait
-
-  ' the same font in all three planes makes it use the first and last colours
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
-  DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB2 + 32 * 8, 128, 4)
-  GOSUB gpuWait
-  DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB3 + 32 * 8, 128, 4)
-  GOSUB gpuWait
+  ' the game's tiles around the header's, for the help screen. It doesn't use those ones
+  FOR I = 0 TO 11
+    #C = I / 4
+    #T = menuGaps((I AND 3) * 2)
+    #C = #C * $800 + #T * 8
+    DMA_INIT(#TILE_CACHE + #C, #C, 32, menuGaps((I AND 3) * 2 + 1))
+    GOSUB gpuWait
+  NEXT I
 
   BANKSEL(MENU_BANK)
-  DEFINE VRAM PLETTER $1800, 0, menuPatt0Pletter
-  #DESTADDR = #VDP_PATT_TAB1
-  GOSUB menuTiles
-  DEFINE VRAM PLETTER $1800, 0, menuPatt1Pletter
-  #DESTADDR = #VDP_PATT_TAB2
-  GOSUB menuTiles
-  DEFINE VRAM PLETTER $1800, 0, menuPatt2Pletter
-  #DESTADDR = #VDP_PATT_TAB3
-  GOSUB menuTiles
   DEFINE VRAM PLETTER $1800, 0, menuNamesPletter
   DEFINE VRAM PLETTER #MENU_ATTR, 0, menuAttrsPletter
   DEFINE VRAM PLETTER $2F80, 0, menuPalettePletter
   DEFINE VRAM #MENU_TEXT, 32 * MENU_TEXT_COUNT, menuText
+  DEFINE VRAM #MENU_PAGE, VARPTR gpuMenuPageEnd(0) - VARPTR gpuMenuPage(0), gpuMenuPage
   BANKSEL(1)
 
-  DEFINE VRAM #MENU_PAGE, VARPTR gpuMenuPageEnd(0) - VARPTR gpuMenuPage(0), gpuMenuPage
   DEFINE VRAM #MENU_SAVE_DATA, SAVE_BYTES, VARPTR saveData(0)
   FILL_BUFFER(0)
   DEFINE VRAM #MENU_FIRST - 1, 8, VARPTR rowBuffer(0)
@@ -124,13 +110,41 @@ menuInit: PROCEDURE
   GOSUB palFadeLoad
 END
 
+' the patterns between the header's and the font's. first one, how many / 4
+menuGaps:
+  DATA BYTE 0, 8, 116, 3, 160, 15, 240, 4
+
+' the font and our tiles. nothing on the loading screen is where these go
+CONST #MENU_UNPACKED            = $2000
+
+menuPatterns: PROCEDURE
+  ' the same font in all three planes makes it use the first and last colours
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
+  DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB2 + 32 * 8, 128, 4)
+  GOSUB gpuWait
+  DMA_INIT(#VDP_PATT_TAB1 + 32 * 8, #VDP_PATT_TAB3 + 32 * 8, 128, 4)
+  GOSUB gpuWait
+
+  BANKSEL(MENU_BANK)
+  DEFINE VRAM PLETTER #MENU_UNPACKED, 0, menuPatt0Pletter
+  #DESTADDR = #VDP_PATT_TAB1
+  GOSUB menuTiles
+  DEFINE VRAM PLETTER #MENU_UNPACKED, 0, menuPatt1Pletter
+  #DESTADDR = #VDP_PATT_TAB2
+  GOSUB menuTiles
+  DEFINE VRAM PLETTER #MENU_UNPACKED, 0, menuPatt2Pletter
+  #DESTADDR = #VDP_PATT_TAB3
+  GOSUB menuTiles
+  BANKSEL(1)
+END
+
 ' put a plane of our tiles where they go. see TILES in menu_to_bas.py
 menuTiles: PROCEDURE
-  DMA_INIT($1800, #DESTADDR + 96 * 8, 32, 5)
+  DMA_INIT(#MENU_UNPACKED, #DESTADDR + 96 * 8, 32, 5)
   GOSUB gpuWait
-  DMA_INIT($1800 + 20 * 8, #DESTADDR + 128 * 8, 64, 4)
+  DMA_INIT(#MENU_UNPACKED + 20 * 8, #DESTADDR + 128 * 8, 64, 4)
   GOSUB gpuWait
-  DMA_INIT($1800 + 52 * 8, #DESTADDR + 220 * 8, 32, 5)
+  DMA_INIT(#MENU_UNPACKED + 52 * 8, #DESTADDR + 220 * 8, 32, 5)
   GOSUB gpuWait
 END
 

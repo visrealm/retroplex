@@ -28,6 +28,7 @@ CONST #BITMAP_FONT_ADDR         = $1E00
 CONST #TILE_MAPPING_ADDR        = $2300
 CONST #TILE_MAP_ADV_ADDR        = $2B00
 CONST #LEVEL_STAGING_ADDR       = $1800 ' Temporary staging for 1-byte level data
+CONST #MENU_ATTR                = $1C00 ' a palette for each position on the screen
 CONST #SLURP_ADDR               = $A000 ' Frames of things being slurped
 CONST #TILE_CACHE               = $D400 ' The patterns for $0000 to $17FF
 CONST #LEVEL_WORKING_ADDR       = $9000 ' GPU expands to 2-byte tiles here
@@ -59,9 +60,10 @@ include "vdp-utils.bas"
 include "vdp-dma.bas"
 include "input.bas"
 
-ON FRAME GOSUB sfxFrame
+ON FRAME GOSUB frameUpdate
 
 DIM tilesLoaded
+DIM loadingX ' where Murphy is on the loading screen, or 0 if we're not loading
 
 ' frames between the lines on the terminals' screens, less one. fast once one has been used
 CONST TERMINAL_SLOW             = $1F
@@ -92,12 +94,9 @@ main: PROCEDURE
   FILL_BUFFER($f0)
   DEFINE VRAM $2000, 32, VARPTR rowBuffer(0)
 
-  ' font for hardware check
-  IF tilesLoaded = 0 THEN DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
-
   ' Check for PICO9918
   IF isPICO9918 = FALSE THEN
-    VDP_ENABLE_INT
+    GOSUB showFont
     PRINT AT XY(8, 10), "PICO9918 REQUIRED"
     WHILE TRUE
     WEND
@@ -109,7 +108,7 @@ main: PROCEDURE
   fwVersion = VDP_STATUS ' read major/minor version
   VDP_REG(15) = 0 ' restore status register 0
   IF fwVersion < $11 THEN
-    VDP_ENABLE_INT
+    GOSUB showFont
     PRINT AT XY(9, 8), "PICO9918 FOUND"
     PRINT AT XY(4, 10), "FIRMWARE 1.1.0+ REQUIRED"
     PRINT AT XY(0, 12), "SEE GITHUB.COM/VISREALM/PICO9918"
@@ -117,9 +116,16 @@ main: PROCEDURE
     WEND
   END IF
 
+  ' for the loading screen and the level selector
+  VDP_REG(3) = (#MENU_ATTR - $800) / $40 ' the VDP adds the name table's $0C00 bits
+  VDP_REG(29) = $02 ' 2K ECM pages
+  VDP_REG(49) = $33 ' ECM3 Tiles and Sprites
+  VDP_REG(50) = $02 ' Position-based attributes
+
   ' unpacking is slow, so only do it once
   IF tilesLoaded = 0 THEN
     tilesLoaded = 1
+    GOSUB loadingShow
     GOSUB loadTiles
     GOSUB helpLoad
   END IF
@@ -307,6 +313,12 @@ main: PROCEDURE
 
 END
 
+' for a message about the hardware
+showFont: PROCEDURE
+  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 32 * 8, 64 * 8, fontPattPletter
+  VDP_ENABLE_INT
+END
+
 ' pause the level, or carry on with it. the music stops too, and picks up where it was
 togglePause: PROCEDURE
   paused = NOT paused
@@ -382,23 +394,10 @@ palFadeOut: PROCEDURE
   WAIT
 END
 
-' patterns for everything in a level. keeps them in the cache
-loadTiles: PROCEDURE
-  BANKSEL(1)
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1, 0, tiles1Patt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2, 0, tiles1Patt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3, 0, tiles1Patt2Pletter
-
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 96 * 8, 0, tiles2Patt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 96 * 8, 0, tiles2Patt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 96 * 8, 0, tiles2Patt2Pletter
-
-  DEFINE VRAM PLETTER #VDP_PATT_TAB1 + 184 * 8, 0, spritesPatt0Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB2 + 184 * 8, 0, spritesPatt1Pletter
-  DEFINE VRAM PLETTER #VDP_PATT_TAB3 + 184 * 8, 0, spritesPatt2Pletter
-
-  DMA_INIT($0000, #TILE_CACHE, 128, 48)
-  GOSUB gpuWait
+' each frame, even while things are being unpacked
+frameUpdate: PROCEDURE
+  IF loadingX THEN GOSUB loadingFrame
+  GOSUB sfxFrame
 END
 
 ' the tiles which are always moving. call this every frame
@@ -451,13 +450,13 @@ include "data/terminal.bas"
 include "data/murphy.bas"
 include "save.bas"
 include "menu.bas"
+include "loading.bas"
 include "help.bas"
 include "levels.bas"
 include "sound.bas"
 
 include "gen/gpu/gpu-pal-fade.bin.bas"
 include "gen/gpu/gpu-help-pan.bin.bas"
-include "gen/gpu/gpu-menu-page.bin.bas"
 
 include "data/leveldata.bas"
 
@@ -484,6 +483,9 @@ BANK MENU_BANK
 include "gen/pletter/menu.pletter.bas"
 include "gen/pletter/help.pletter.bas"
 
+include "data/loading.bas"
+include "gen/pletter/loading.pletter.bas"
+
 ' 32 characters each. 96 is a copyright sign
 menuText:
   DATA BYTE "                                "
@@ -496,5 +498,9 @@ include "gen/version.bas" ' the rest of that line. see CMakeLists.txt
   DATA BYTE "'H' OR HOLD BOTH FIRES FOR HELP "
 #else
   DATA BYTE "       PRESS 'H' FOR HELP       "
+#endif
+include "gen/gpu/gpu-menu-page.bin.bas"
+#if TI994A
+ASM even ; it starts with a table of words
 #endif
 include "gen/gpu/gpu-retroplex.bin.pletter.bas"

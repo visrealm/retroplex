@@ -42,40 +42,46 @@ DIM #helpPanCode
 ' unpack the pages, once. They're all together, but only the first has the rows at the top and
 ' bottom which are the same on each. So start with that, then change the 18 rows in the middle
 CONST #HELP_UNPACKED            = $2000
+CONST #HELP_PAGE                = $3000 ' the one being put together
 
 helpLoad: PROCEDURE
   BANKSEL(MENU_BANK)
   DEFINE VRAM PLETTER #HELP_UNPACKED, 0, helpPagesPletter
   BANKSEL(1)
 
-  DMA_INIT(#HELP_UNPACKED, $1800, 128, 6)
+  DMA_INIT(#HELP_UNPACKED, #HELP_PAGE, 128, 6)
   GOSUB gpuWait
-  DMA_INIT(#HELP_UNPACKED + 768, #MENU_ATTR, 128, 6)
+  DMA_INIT(#HELP_UNPACKED + 768, #HELP_PAGE + $0400, 128, 6)
   GOSUB gpuWait
 
   #SRCADDR = #HELP_UNPACKED + 768 * 2
   FOR I = 0 TO HELP_LAST_PAGE
     IF I THEN
-      DMA_INIT(#SRCADDR, $1800 + XY(0, 3), 64, 9)
+      DMA_INIT(#SRCADDR, #HELP_PAGE + XY(0, 3), 64, 9)
       GOSUB gpuWait
-      DMA_INIT(#SRCADDR + 576, #MENU_ATTR + XY(0, 3), 64, 9)
+      DMA_INIT(#SRCADDR + 576, #HELP_PAGE + $0400 + XY(0, 3), 64, 9)
       GOSUB gpuWait
       #SRCADDR = #SRCADDR + 576 * 2
-      VPOKE $1800 + XY(20, 1), "1" + I
+      VPOKE #HELP_PAGE + XY(20, 1), "1" + I
     END IF
     IF I = HELP_LAST_PAGE THEN
 #if COLECOVISION
-      VPOKE $1800 + #HELP_KEYS_POS, "#"
-      VPOKE $1800 + #HELP_KEYS_POS + 13, "*"
+      VPOKE #HELP_PAGE + #HELP_KEYS_POS, "#"
+      VPOKE #HELP_PAGE + #HELP_KEYS_POS + 13, "*"
 #endif
 #if TWO_BUTTONS
-      PRINT AT XY(1, 20), "HOLD BOTH FIRES TO QUIT TOO"
+      DEFINE VRAM #HELP_PAGE + XY(1, 20), 27, helpQuitText
 #endif
     END IF
-    DMA_INIT($1800, #helpPageAddr(I), 128, 14)
+    DMA_INIT(#HELP_PAGE, #helpPageAddr(I), 128, 14)
     GOSUB gpuWait
   NEXT I
 END
+
+#if TWO_BUTTONS
+helpQuitText:
+  DATA BYTE "HOLD BOTH FIRES TO QUIT TOO"
+#endif
 
 ' put helpPage on side C
 helpShowPage: PROCEDURE
