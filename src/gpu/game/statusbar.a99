@@ -150,6 +150,8 @@ UpdateInfotrons:
     RET
 
 UpdateTime:
+    MOV     @LEVEL_COMPLETE, R0         ; Stops once Murphy uses the exit
+    JNE     +!done
     LI      R0, TIME_TICKS
     LI      R1, 60
     CALL    @IncTime

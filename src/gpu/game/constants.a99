@@ -227,10 +227,11 @@ PLANT_FRAMES        EQU 110             ; Frames fire is held to plant a red dis
 PLANT_WORRY_FRAMES  EQU 55              ; ...the last of which Murphy looks worried
 SHAKE_MASK          EQU 1               ; Pixels to shake by when Murphy blows up
 PLANT_FUSE_FRAMES   EQU 65              ; Frames before a planted disk detonates
-EXIT_FRAMES         EQU 48              ; Frames the level keeps running after Murphy uses the exit
+EXIT_FRAMES         EQU 84              ; Frames the level keeps running after Murphy uses the exit. The tune
+                                        ; needs 111, and carries on through the 33 frame fade out
 MURPHY_IDLE_FRAMES  EQU 16              ; Frames before an idle Murphy turns to face us
 MURPHY_SLEEP_FRAMES EQU 6488            ; ...and before he nods off. He yawns before that (see MURPHY_YAWN_TIMES)
-SHRINK_FRAMES       EQU 32              ; ...the last of which he spends shrinking away
+SHRINK_FRAMES       EQU 68              ; ...the last of which he spends shrinking away
 
 ; =============================================================================
 ; SOUND EFFECTS
