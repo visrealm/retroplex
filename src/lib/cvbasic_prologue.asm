@@ -385,9 +385,10 @@ RDVST:
 ; Read F18A status register 2 (GPU status), leaving SR0 selected (visrealm)
 ; Interrupts must stay off across the whole window: an ISR entered while R15
 ; selects SR2 reads SR2, never clears SR0's interrupt flag, and /INT is left
-; asserted forever.
+; asserted forever. That's nmi_off rather than di, as di doesn't stop the
+; ColecoVision's interrupt, which is an NMI.
 RDGPUST:
-    di
+    call nmi_off
     ld a,2
     out (VDP+1),a
     ld a,$8f
@@ -398,7 +399,7 @@ RDGPUST:
     out (VDP+1),a
     ld a,$8f
     out (VDP+1),a
-    ei
+    call nmi_on
     ld h,0
     ret
 
