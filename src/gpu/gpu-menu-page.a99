@@ -1,0 +1,171 @@
+;
+; Project: retroplex
+;
+; RetroPLEX - A Supaplex clone for retro computers
+;
+; Copyright (c) 2026 Troy Schrapel
+;
+; This code is licensed under the MIT license
+;
+; https://github.com/visrealm/retroplex
+;
+
+; Draw a page of the level selector: numbers, titles, best times and their colours. It all
+; appears at once this way, and the CPU doesn't have to read the titles back. See menu.bas
+
+SAVE_DATA           EQU >3D00           ; copied from the CPU. see save.bas
+SAVE_HIGH           EQU SAVE_DATA + 111
+
+MENU_FIRST          EQU >3DA8           ; word. the first level on the page, from 0
+MENU_SELECTED       EQU >3DAA           ; word. the highlighted level, from 0
+MENU_LEVELS         EQU >3DAC           ; word. how many levels there are
+MENU_DONE           EQU >3DAE           ; word. we set this to how many are finished
+
+TITLES              EQU >3001           ; 23 characters each
+NAMES               EQU >1800 + (6 * 32)
+ATTRS               EQU >1C00 + (6 * 32)
+MENU_ROWS           EQU 15
+
+; same as menu.bas
+ATTR_FINISHED       EQU >0606
+ATTR_EVEN_ROW       EQU >0404
+ATTR_UNFINISHED     EQU >0202
+ATTR_SELECTED       EQU >0E0E
+
+    AORG    >3B80
+
+    CLR     R1                          ; R1 = level, from 0
+    CLR     R9
+CountLoop:
+    BL      @BestTime
+    JEQ     NotDone
+    INC     R9
+NotDone:
+    INC     R1
+    C       R1, @MENU_LEVELS
+    JNE     CountLoop
+    MOV     R9, @MENU_DONE
+
+    MOV     @MENU_FIRST, R1
+    CLR     R6                          ; R6 = row
+    LI      R4, NAMES
+    LI      R5, ATTRS
+
+RowLoop:
+    LI      R7, ATTR_FINISHED           ; R7 = its colours
+
+    MOV     R1, R3
+    INC     R3
+    CLR     R2
+    DIV     @HUNDRED, R2
+    BL      @Digit
+    BL      @TwoDigits
+    MOVB    @SPACES, *R4+
+
+    MOV     R1, R2
+    MPY     @TITLE_SIZE, R2             ; into R3
+    AI      R3, TITLES
+    MOV     @TITLE_SIZE, R8
+TitleLoop:
+    MOVB    *R3+, *R4+
+    DEC     R8
+    JNE     TitleLoop
+
+    BL      @BestTime
+    JEQ     Unfinished
+    MOV     R2, R3
+    CLR     R2
+    DIV     @SIXTY, R2
+    MOV     R3, R8                      ; R8 = seconds
+    MOV     R2, R3
+    BL      @TwoDigits
+    CB      @-2(R4), @ZERO
+    JNE     NoSpace
+    MOVB    @SPACES, @-2(R4)
+NoSpace:
+    MOVB    @COLON, *R4+
+    MOV     R8, R3
+    BL      @TwoDigits
+    JMP     Colours
+
+Unfinished:
+    AI      R7, ATTR_UNFINISHED
+    LI      R3, NO_TIME
+    LI      R8, 5
+NoTimeLoop:
+    MOVB    *R3+, *R4+
+    DEC     R8
+    JNE     NoTimeLoop
+
+Colours:
+    MOV     R1, R8                      ; the stripes scroll with the levels
+    ANDI    R8, 1
+    JEQ     OddRow
+    AI      R7, ATTR_EVEN_ROW
+OddRow:
+    C       R1, @MENU_SELECTED
+    JNE     NotSelected
+    LI      R7, ATTR_SELECTED
+NotSelected:
+    LI      R8, 16
+ColourLoop:
+    MOV     R7, *R5+
+    DEC     R8
+    JNE     ColourLoop
+
+    INC     R1
+    INC     R6
+    CI      R6, MENU_ROWS
+    JNE     RowLoop
+    IDLE
+
+; -----------------------------------------------------------------------------
+; R2 = the best time of level R1 in seconds. EQ if it isn't finished
+; -----------------------------------------------------------------------------
+BestTime:
+    CLR     R2
+    MOV     R1, R3
+    SRL     R3, 1                       ; two levels in each byte. carry = the high half
+    MOVB    @SAVE_HIGH(R3), R2
+    JNC     LowHalf
+    SRL     R2, 4
+LowHalf:
+    ANDI    R2, >0F00
+    MOVB    @SAVE_DATA(R1), R3
+    SRL     R3, 8
+    SOC     R3, R2
+    B       *R11
+
+; -----------------------------------------------------------------------------
+; Two digits of R3, or the one in R2. R4 = where
+; -----------------------------------------------------------------------------
+TwoDigits:
+    CLR     R2
+    DIV     @TEN, R2
+    AI      R2, '0'
+    SWPB    R2
+    MOVB    R2, *R4+
+    MOV     R3, R2
+Digit:
+    AI      R2, '0'
+    SWPB    R2
+    MOVB    R2, *R4+
+    B       *R11
+
+TITLE_SIZE:
+    DATA    23
+TEN:
+    DATA    10
+SIXTY:
+    DATA    60
+HUNDRED:
+    DATA    100
+SPACES:
+    TEXT    '  '
+NO_TIME:
+    TEXT    ' -'
+COLON:
+    TEXT    ':--'
+ZERO:
+    TEXT    '0'
+    EVEN

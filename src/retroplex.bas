@@ -457,6 +457,7 @@ include "sound.bas"
 
 include "gen/gpu/gpu-pal-fade.bin.bas"
 include "gen/gpu/gpu-help-pan.bin.bas"
+include "gen/gpu/gpu-menu-page.bin.bas"
 
 include "data/leveldata.bas"
 
