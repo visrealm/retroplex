@@ -97,7 +97,7 @@ menuInit: PROCEDURE
   DEFINE VRAM #MENU_FIRST - 1, 8, VARPTR rowBuffer(0)
   VPOKE #MENU_LEVELS, LEVEL_COUNT
   GOSUB menuDrawPage
-  PRINT AT $700 + 8, <.3>VPEEK(#MENU_DONE), " OF ", LEVEL_COUNT, " DONE"
+  PRINT AT $700 + 6, <.3>VPEEK(#MENU_DONE), " OF ", LEVEL_COUNT, " COMPLETED"
 
   ' the strips above and below the logo again, for the footer
   DEFINE VRAM READ $1800, 32, VARPTR rowBuffer(0)

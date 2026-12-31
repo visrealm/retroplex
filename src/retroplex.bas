@@ -487,13 +487,14 @@ include "gen/pletter/help.pletter.bas"
 ' 32 characters each. 96 is a copyright sign
 menuText:
   DATA BYTE "                                "
-  DATA BYTE "        ", 96, " 2026 VISREALM         "
+  DATA BYTE "    ", 96, " 2026 VISREALM  "
+include "gen/version.bas" ' the rest of that line. see CMakeLists.txt
   DATA BYTE "SUPAPLEX ", 96, " 1991 STOPP+JESPERSEN "
 #if COLECOVISION
   DATA BYTE " * OR HOLD BOTH FIRES FOR HELP  "
 #elif SG1000
-  DATA BYTE " H OR HOLD BOTH FIRES FOR HELP  "
+  DATA BYTE "'H' OR HOLD BOTH FIRES FOR HELP "
 #else
-  DATA BYTE "        PRESS H FOR HELP        "
+  DATA BYTE "       PRESS 'H' FOR HELP       "
 #endif
 include "gen/gpu/gpu-retroplex.bin.pletter.bas"
