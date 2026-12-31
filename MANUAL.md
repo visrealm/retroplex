@@ -136,8 +136,8 @@ between a clever player and a flat one.
 |---|---|---|:---:|:---:|:---:|
 | **TI-99/4A** | Joystick, or `E` `S` `D` `X` | Button, or `SPACE` | `P` | `Q` | `H` |
 | **ColecoVision** | Controller | Either button | `#` | `*` | `*` |
-| **MSX** | Joystick or cursor keys | Button, or `SPACE` | `P` | `Q` | `H` |
-| **NABU** | Joystick or arrow keys | Button | `P` | `Q` | `H` |
+| **MSX** | Joystick or cursor keys | Button, or `SPACE` | `P` | `Q` or `ESC` | `H` |
+| **NABU** | Joystick or arrow keys | Button | `P` | `Q` or `ESC` | `H` |
 | **SC-3000** | Joystick or cursor keys | Either button, or `INS` / `DEL` | `P` | `Q` | `H` |
 | **SG-1000** | Joystick | Either button | | | |
 

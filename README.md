@@ -41,7 +41,7 @@ Collect enough infotrons to open the exit, then leave through it. The help scree
 | Plant a red disk | Hold fire without moving |
 | Start a level | Fire |
 | Pause | `P`. On the ColecoVision, `#` |
-| Give up a level | `Q`. On the ColecoVision, `*` |
+| Give up a level | `Q` (or `ESC` on the MSX and NABU). On the ColecoVision, `*` |
 | Help (from the menu) | `H`. On the ColecoVision, `*` |
 
 On the ColecoVision and SC-3000/SG-1000 you can also hold both fire buttons to give up a level or open the help.

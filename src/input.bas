@@ -46,6 +46,8 @@ CONST BOTH_WAIT_FRAMES          = 6
   CONST KEY_H_BIT                 = $20
   CONST KEY_P_ROW                 = 4
   CONST KEY_P_BIT                 = $20
+  CONST KEY_ESC_ROW               = 7
+  CONST KEY_ESC_BIT               = $04
 #elif SG1000
   CONST KEY_ROW_PORT              = $DE
   CONST KEY_DATA_PORT             = $DC
@@ -59,7 +61,7 @@ CONST BOTH_WAIT_FRAMES          = 6
 
 #if NABU
   ' ...or on the NABU, get in before the keyboard interrupt, which drops them. We're in RAM,
-  ' so we can change its vector. For anything else, carry on after its own IN
+  ' so we can change its vector. <ESC> becomes <Q>. For anything else, carry on after its own IN
 inputInit: PROCEDURE
   ASM  ld hl,nabu_letters
   ASM  ld (nabu_int+4),hl
@@ -71,6 +73,10 @@ END
   ASM  push hl
   ASM  in a,($90)
   ASM  ld c,a
+  ASM  cp $1b
+  ASM  jr nz,nabu_not_esc
+  ASM  ld a,$51
+  ASM nabu_not_esc:
   ASM  and $df
   ASM  cp $51
   ASM  jr z,nabu_letter
@@ -150,6 +156,13 @@ updateNavInput: PROCEDURE
   IF CONT1.KEY = "Q" THEN g_nav = g_nav OR NAV_CANCEL
   IF CONT1.KEY = "H" THEN g_nav = g_nav OR NAV_HELP
   IF CONT1.KEY = "P" THEN pauseKey = TRUE
+#endif
+
+  ' <ESC> quits too
+#if MSX
+  keyRow = KEY_ESC_ROW
+  GOSUB readKeyRow
+  IF (keyBits AND KEY_ESC_BIT) = 0 THEN g_nav = g_nav OR NAV_CANCEL
 #endif
 END
 
