@@ -1,4 +1,5 @@
 build/**
+__pycache__/
 src/gen/**
 src/*.pletter.bas
 src/*.bin.bas

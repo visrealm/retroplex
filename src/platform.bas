@@ -33,17 +33,24 @@
   CONST BANK_SIZE                 = 0
   CONST MUSIC_BANK                = 0
   CONST MENU_BANK                 = 0
-  CONST LEVEL_COUNT               = 45 ' what fits below the stack at $E000. see leveldata.bas
+  CONST BUILT_IN_LEVELS           = 30 ' the rest are in a file. must match cvpletter.py
 #else
   CONST BANK_SIZE                 = 0
 #endif
 
-#if NOT LEVEL_COUNT
-  CONST LEVEL_COUNT               = 111
+CONST ALL_LEVELS                  = 111
+#if NABU
+  DEF FN LEVEL_COUNT = levelCount
+#else
+  CONST LEVEL_COUNT               = ALL_LEVELS
 #endif
 
 CONST MENU_ROWS                   = 15
-CONST MENU_LAST_FIRST             = LEVEL_COUNT - MENU_ROWS ' the lowest it scrolls
+#if NABU
+  DEF FN MENU_LAST_FIRST = (levelCount - MENU_ROWS)
+#else
+  CONST MENU_LAST_FIRST           = LEVEL_COUNT - MENU_ROWS ' the lowest it scrolls
+#endif
 
 #if BANK_SIZE
 BANK ROM 128

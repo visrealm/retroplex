@@ -126,6 +126,9 @@ main: PROCEDURE
   IF tilesLoaded = 0 THEN
     tilesLoaded = 1
     GOSUB loadingShow
+#if NABU
+    GOSUB levelsOpen
+#endif
     GOSUB loadTiles
     GOSUB helpLoad
   END IF
@@ -172,6 +175,9 @@ main: PROCEDURE
   ' STAGE 1: Upload level data to staging area at $1800 (1-byte per tile)
   #LEVELADDR = #levelsdatCatalogue(LEVEL)
   BANKSEL(levelsdatBanks(LEVEL))
+#if NABU
+  IF LEVEL > BUILT_IN_LEVELS THEN #LEVELADDR = VARPTR bankData(0) ' see levelFetch
+#endif
   DEFINE VRAM PLETTER #LEVEL_STAGING_ADDR, 0, VARPTR #LEVELADDR
   BANKSEL(1)
 

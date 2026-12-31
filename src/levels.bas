@@ -35,6 +35,7 @@ levelSelect: PROCEDURE
   GOSUB menuShow
   GOSUB waitForRelease
 
+levelSelectLoop:
   ' menuLevel and menuFirst persist, so we come back to the level we just played
   WHILE $FF
     WAIT
@@ -90,11 +91,40 @@ levelSelect: PROCEDURE
   WEND
 
   LEVEL = menuLevel + 1
+#if NABU
+  GOSUB levelFetch
+  IF g_currentBank = 0 THEN
+    PRINT AT XY(0, MENU_FOOTER), "  CAN'T LOAD LEVEL. TRY AGAIN   "
+    menuFrames = FRAME
+    GOSUB waitForRelease
+    GOTO levelSelectLoop
+  END IF
+#endif
   GOSUB levelTitleAddr
   DEFINE VRAM READ #TITLEADDR, 23, VARPTR rowBuffer(0)
 
 
 END
+
+#if NABU
+' find the levels which aren't built in
+levelsOpen: PROCEDURE
+  levelCount = BUILT_IN_LEVELS
+  GOSUB bankFileOpen
+  IF bankFileStatus = BANK_FILE_OPEN THEN levelCount = ALL_LEVELS
+END
+
+' get LEVEL into bankData, unless it's built in. g_currentBank = 0 if we can't
+levelFetch: PROCEDURE
+  g_currentBank = 1
+  IF LEVEL <= BUILT_IN_LEVELS THEN RETURN
+  BANKSEL(LEVEL)
+  IF g_currentBank = 0 THEN
+    GOSUB bankFileOpen
+    BANKSEL(LEVEL)
+  END IF
+END
+#endif
 
 ' LEVEL is 1-based, so it is also the zero-based index of the level after it
 selectNextLevel: PROCEDURE

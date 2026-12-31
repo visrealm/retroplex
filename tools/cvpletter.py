@@ -109,6 +109,8 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import netbanks
+
 # Determine pletter executable path
 # Priority: environment variable > command-line arg > default bundled exe
 PLETTER_EXE = None
@@ -303,6 +305,10 @@ def compressDataViaPletter(data, tempDir, label):
         compressed_data.append(0x00)
 
     return compressed_data
+
+
+NABU_BUILT_IN_LEVELS = 30  # must match BUILT_IN_LEVELS in platform.bas
+NABU_BANK_BYTES = 768
 
 
 def allocateDataToBanks(compressedBlocks, bank0_labels, bank_size, start_bank=1):
@@ -697,10 +703,15 @@ def main():
         print(f"Generating 16KB bank version: {output16k.name}")
         writeBankedBas(inputBas, output16k, compressedBlocks, sourceSizes, bank0_labels, 16384 - 48, "16KB", start_bank)
 
-        # Generate the NABU version. This much holds the names and 45 levels (flat/non-banked targets consume the b0 file directly)
+        # Generate the NABU version. Bank 2 is built in: the names and the first levels. The rest go in a
+        # file for net-banks.bas, a bank each, numbered the same as the level
         outputNabu = outputBasPath.parent / f"{outputBasPath.stem}_nabu.bas"
         print(f"Generating NABU version: {outputNabu.name}")
-        writeBankedBas(inputBas, outputNabu, compressedBlocks, sourceSizes, bank0_labels, 35 * 512, "17.5KB", start_bank)
+        writeBankedBas(inputBas, outputNabu, compressedBlocks, sourceSizes, bank0_labels, sum(len(d) for d in list(compressedBlocks.values())[:NABU_BUILT_IN_LEVELS + 1]), "NABU", start_bank)
+        levels = list(compressedBlocks.values())[NABU_BUILT_IN_LEVELS + 1:]
+        contents, ident = netbanks.pack(levels, NABU_BUILT_IN_LEVELS + 1, NABU_BANK_BYTES)
+        outputNabu.with_suffix(".dat").write_bytes(contents)
+        outputNabu.with_suffix(".net.bas").write_text(netbanks.id_statement(ident, NABU_BANK_BYTES))
     else:
         # Non-banked mode - original behavior
         # Determine final output path
