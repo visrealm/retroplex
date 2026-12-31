@@ -84,7 +84,7 @@ sfxUpdate: PROCEDURE
           GOSUB soundPause
         END IF
         IF NOT musicOver THEN PLAY SIMPLE NO DRUMS ' we need the noise channel
-        sfxPos = sfxStart(CH - 1)
+        sfxPos = #sfxStart(CH - 1) - VARPTR sfxVolumes(0)
         sfxTick = 0
         sfxSteps = 0
         sfxId = CH
@@ -124,33 +124,42 @@ sfxFrame: PROCEDURE
     END IF
   END
 
-' first step of each effect, and the type of noise it uses
-sfxStart:
-  DATA BYTE 0 ' base
-  DATA BYTE 2 ' push
-  DATA BYTE 10 ' fall
-  DATA BYTE 19 ' bug
-  DATA BYTE 27 ' infotron
-  DATA BYTE 42 ' explosion
-  DATA BYTE 42 ' Murphy's explosion
-  DATA BYTE 69 ' exit
+' first step of each effect. these are words, so keep them straight after the code, where the
+' address is even (for the TI-99/4A)
+#sfxStart:
+  DATA VARPTR sfxBase(0)
+  DATA VARPTR sfxPush(0)
+  DATA VARPTR sfxFall(0)
+  DATA VARPTR sfxBug(0)
+  DATA VARPTR sfxInfotron(0)
+  DATA VARPTR sfxExplosion(0)
+  DATA VARPTR sfxExplosion(0) ' Murphy's
+  DATA VARPTR sfxExit(0)
 
+' the type of noise each effect uses
 #if NOT SOUND_AY
 sfxNoise:
   DATA BYTE 5, 5, 6, 5, 4, 6, 6, 4
 #endif
 
-' steps are two frames each. shaped after the original samples
+' steps are two frames each. shaped after the original samples. sfxTones has the same steps
 ' noise volume << 4 | tone volume
 sfxVolumes:
-  DATA BYTE $8A, $00 ' base
-  DATA BYTE $D9, $D9, $EA, $EA, $EA, $A6, $51, $00 ' push
-  DATA BYTE $EC, $DB, $DB, $DB, $EC, $CA, $75, $31, $00 ' fall
-  DATA BYTE $DC, $DC, $DC, $CB, $BA, $98, $65, $00 ' bug
-  DATA BYTE $0E, $0D, $0D, $0C, $0C, $0B, $0A, $0A, $09, $08, $07, $06, $03, $02, $00 ' infotron
-  DATA BYTE $FC, $FC, $FC, $FC, $FC, $FC, $FC, $FC, $EB, $EB, $EB, $EB, $EB, $DA, $DA, $C9 ' explosion
+sfxBase:
+  DATA BYTE $8A, $00
+sfxPush:
+  DATA BYTE $D9, $D9, $EA, $EA, $EA, $A6, $51, $00
+sfxFall:
+  DATA BYTE $EC, $DB, $DB, $DB, $EC, $CA, $75, $31, $00
+sfxBug:
+  DATA BYTE $DC, $DC, $DC, $CB, $BA, $98, $65, $00
+sfxInfotron:
+  DATA BYTE $0E, $0D, $0D, $0C, $0C, $0B, $0A, $0A, $09, $08, $07, $06, $03, $02, $00
+sfxExplosion:
+  DATA BYTE $FC, $FC, $FC, $FC, $FC, $FC, $FC, $FC, $EB, $EB, $EB, $EB, $EB, $DA, $DA, $C9
   DATA BYTE $C9, $B8, $B8, $A7, $96, $85, $74, $63, $41, $20, $00
-  DATA BYTE $0F, $0F, $0E, $0C, $0B, $0A, $0A, $0B, $0D, $0D, $0C, $0D, $0E, $0D, $0C, $0B ' exit
+sfxExit:
+  DATA BYTE $0F, $0F, $0E, $0C, $0B, $0A, $0A, $0B, $0D, $0D, $0C, $0D, $0E, $0D, $0C, $0B
   DATA BYTE $0B, $09, $0D, $0D, $0D, $0D, $0D, $0D, $0C, $0B, $0B, $0A, $0C, $0C, $0C, $0B
   DATA BYTE $0A, $0A, $0A, $09, $08, $06, $04, $03, $03, $02, $02, $07, $0C, $0E, $0E, $0D
   DATA BYTE $0C, $0B, $0A, $09, $07, $05, $03, $00
