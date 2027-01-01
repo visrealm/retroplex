@@ -109,6 +109,22 @@ add_custom_command(OUTPUT "${VERSION_SOURCE}"
 # Base name for ROMs (derived from main source file)
 get_filename_component(BASE_NAME "${MAIN_SOURCE}" NAME_WE)
 
+# Where the NABU looks for its other levels: the network adapter's store folder, then the release
+set(NABU_LEVELS_FILE "${BASE_NAME}_${VERSION}_nabu.dat")
+set(NABU_LEVELS_URL "https://github.com/visrealm/retroplex/releases/download/${FRIENDLYVER}/${NABU_LEVELS_FILE}")
+string(LENGTH "${NABU_LEVELS_FILE}" NABU_FILE_LEN)
+string(LENGTH "${NABU_LEVELS_URL}" NABU_URL_LEN)
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/netnames.bas" CONTENT "bankFileNames:
+  DATA BYTE ${NABU_FILE_LEN}, \"${NABU_LEVELS_FILE}\"
+  DATA BYTE ${NABU_URL_LEN}, \"${NABU_LEVELS_URL}\"
+  DATA BYTE 0
+")
+set(NETNAMES_SOURCE "${SOURCE_DIR}/gen/netnames.bas")
+add_custom_command(OUTPUT "${NETNAMES_SOURCE}"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/netnames.bas" "${NETNAMES_SOURCE}"
+    DEPENDS "${CMAKE_BINARY_DIR}/netnames.bas"
+)
+
 # Setup CVBasic project configuration
 cvbasic_setup_project(
     SOURCE_FILE "${MAIN_SOURCE}"
@@ -119,7 +135,7 @@ cvbasic_setup_project(
     VERSION "${VERSION}"
     PLETTER_TARGET pletter_compression
     GPU_TARGET gpu_assets
-    DEPENDENCIES ${CVBASIC_SOURCE_FILES} ${GPU_SOURCE_FILES} ${PLETTER_SOURCE_FILES} ${PLETTER_OUTPUTS} ${GPU_OUTPUTS} ${VERSION_SOURCE}
+    DEPENDENCIES ${CVBASIC_SOURCE_FILES} ${GPU_SOURCE_FILES} ${PLETTER_SOURCE_FILES} ${PLETTER_OUTPUTS} ${GPU_OUTPUTS} ${VERSION_SOURCE} ${NETNAMES_SOURCE}
     TOOL_DEPS ${TOOL_DEPENDENCIES}
 )
 
@@ -153,6 +169,10 @@ endif()
 
 if(TARGET_NABU)
     cvbasic_add_target(nabu nabu --nabu)
+    add_custom_command(TARGET nabu POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy "${SOURCE_DIR}/gen/pletter/levelsdat.pletter_nabu.dat" "${ROMS_DIR}/${NABU_LEVELS_FILE}"
+        VERBATIM
+    )
     register_platform_target(nabu)
 endif()
 

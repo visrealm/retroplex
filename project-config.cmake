@@ -2,7 +2,7 @@
 # Adjust these values to suit your game/demo.
 
 set(PROJECT_NAME retroplex)
-set(VERSION "v1-1-0")
+set(VERSION "v1-1-1")
 set(MAIN_SOURCE "retroplex.bas")
 set(CART_TITLE "RETROPLEX")
 

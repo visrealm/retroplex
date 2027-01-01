@@ -10,7 +10,13 @@
 ' https://github.com/visrealm/retroplex
 '
 
-#if BANK_SIZE
+#if NABU
+  include "gen/pletter/levelsdat.pletter_nabu.net.bas"
+  include "gen/netnames.bas"
+  DIM bankData(#BANK_BYTES)
+  include "net-file.bas"
+  include "net-banks.bas"
+#elif BANK_SIZE
 
   g_currentBank = 0
 

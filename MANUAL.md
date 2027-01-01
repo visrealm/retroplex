@@ -107,8 +107,9 @@ Finish a level faster than ever before and your new time is saved for you, in th
 It's still there after the power goes off. Just wait for the list of levels to come back before you
 switch off.
 
-> **NABU OWNERS:** your computer holds the whole game in memory at once, so you have the first
-> **45** levels.
+> **NABU OWNERS:** your computer holds the first **30** levels in memory, and fetches the rest through
+> your Internet Adapter as you play them. If the list stops at 30, download the `_nabu.dat` file from
+> the same place as the game, and put it in the adapter's **Store** folder.
 
 <div align="center">
 <img src="docs/manual/menu.png" alt="The list of levels" width="512">
@@ -136,8 +137,8 @@ between a clever player and a flat one.
 |---|---|---|:---:|:---:|:---:|
 | **TI-99/4A** | Joystick, or `E` `S` `D` `X` | Button, or `SPACE` | `P` | `Q` | `H` |
 | **ColecoVision** | Controller | Either button | `#` | `*` | `*` |
-| **MSX** | Joystick or cursor keys | Button, or `SPACE` | `P` | `Q` | `H` |
-| **NABU** | Joystick or arrow keys | Button | `P` | `Q` | `H` |
+| **MSX** | Joystick or cursor keys | Button, or `SPACE` | `P` | `Q` or `ESC` | `H` |
+| **NABU** | Joystick or arrow keys | Button | `P` | `Q` or `ESC` | `H` |
 | **SC-3000** | Joystick or cursor keys | Either button, or `INS` / `DEL` | `P` | `Q` | `H` |
 | **SG-1000** | Joystick | Either button | | | |
 

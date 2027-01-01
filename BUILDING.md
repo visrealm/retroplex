@@ -105,6 +105,7 @@ CMake fetches and builds the required toolchains on first configure. You don't n
 ### Helper scripts under `tools/`
 
 - `cvpletter.py` - wraps Pletter to operate on CVBasic `DATA BYTE` sections.
+- `netbanks.py` - packs the NABU's levels into the `.dat` it reads through its network adapter.
 - `bin2cvb.py` - converts a raw binary into a CVBasic `DATA BYTE` block.
 - `bmpfont2cvb.py` - converts a bitmap font PNG into CVBasic data.
 - `levels_dat_to_bas.py` - converts a Supaplex `LEVELS.DAT` into a `.bas` that the pletter pipeline can compress.
